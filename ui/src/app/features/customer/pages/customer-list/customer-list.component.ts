@@ -58,6 +58,13 @@ export class CustomerListComponent extends AbstractSimpleListDirective<CustomerS
     this.subscribeOnce(this.dialogService.openCreateEntityDialog(CustomerFormComponent).afterClosed(), (): void => this.loadList());
   }
 
+  protected onEditButtonClicked(customerSearchElement: CustomerListElement): void {
+    this.subscribeOnce(
+      this.dialogService.openEditEntityDialog(CustomerFormComponent, customerSearchElement.id).afterClosed(),
+      (): void => this.loadList(),
+    );
+  }
+
   protected onDeleteButtonClicked(customerSearchElement: CustomerListElement): void {
     const onSuccessfulSubmit: OnSuccessfulSubmit = {
       feedbackMessage: 'Deleted',

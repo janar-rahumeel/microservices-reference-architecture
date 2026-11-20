@@ -17,12 +17,21 @@
  */
 package ee.geckosolutions.mra.core.context.customer.adapter.in.web;
 
+import java.util.List;
+
 import ee.geckosolutions.mra.common.contract.customer.web.dto.AbstractCustomerV2;
+import ee.geckosolutions.mra.common.contract.customer.web.dto.AddressTypeV2;
+import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerAddressV2;
+import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerAddressV2Request;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerSearchElementV2Response;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerSearchPageV2Response;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.LegalEntityCustomerV2;
+import ee.geckosolutions.mra.common.contract.customer.web.dto.NewCustomerAddressV2Request;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.PersonCustomerV2;
+import ee.geckosolutions.mra.core.context.customer.application.command.CustomerAddressCommand;
+import ee.geckosolutions.mra.core.context.customer.domain.model.AddressType;
 import ee.geckosolutions.mra.core.context.customer.domain.model.Customer;
+import ee.geckosolutions.mra.core.context.customer.domain.model.CustomerAddress;
 import ee.geckosolutions.mra.core.context.customer.domain.model.LegalEntityCustomer;
 import ee.geckosolutions.mra.core.context.customer.domain.model.PersonCustomer;
 
@@ -74,5 +83,44 @@ public abstract class CustomerV2WebMapper {
     protected abstract PersonCustomerV2 toCustomerV2(PersonCustomer customer);
 
     protected abstract LegalEntityCustomerV2 toCustomerV2(LegalEntityCustomer customer);
+
+    public CustomerAddressCommand toCustomerAddressCommand(AddressType type, CustomerAddressV2Request request) {
+        return new CustomerAddressCommand(
+                type,
+                request.getCountryCode(),
+                request.getAdministrativeArea(),
+                request.getLocality(),
+                request.getAddressLine1(),
+                request.getAddressLine2(),
+                request.getPostalCode());
+    }
+
+    public CustomerAddressCommand toCustomerAddressCommand(NewCustomerAddressV2Request request) {
+        return new CustomerAddressCommand(
+                AddressType.valueOf(request.getType().name()),
+                request.getCountryCode(),
+                request.getAdministrativeArea(),
+                request.getLocality(),
+                request.getAddressLine1(),
+                request.getAddressLine2(),
+                request.getPostalCode());
+    }
+
+    public List<CustomerAddressV2> toAddressesV2(List<CustomerAddress> addresses) {
+        return addresses.stream().map(this::toAddressV2).toList();
+    }
+
+    public CustomerAddressV2 toAddressV2(CustomerAddress address) {
+        return CustomerAddressV2.builder()
+                .id(address.getId())
+                .type(AddressTypeV2.valueOf(address.getType().name()))
+                .countryCode(address.getCountryCode())
+                .administrativeArea(address.getAdministrativeArea())
+                .locality(address.getLocality())
+                .addressLine1(address.getAddressLine1())
+                .addressLine2(address.getAddressLine2())
+                .postalCode(address.getPostalCode())
+                .build();
+    }
 
 }

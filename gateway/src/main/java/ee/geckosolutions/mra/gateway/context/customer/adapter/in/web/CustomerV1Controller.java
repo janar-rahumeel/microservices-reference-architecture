@@ -49,14 +49,14 @@ public class CustomerV1Controller implements CustomerV1Api {
     @GetMapping(path = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasAuthority('PERMISSION_CUSTOMER_READ')")
     public ResponseEntity<byte[]> get(@PathVariable UUID id) {
-        return ControllerSupport.executeHttpRequest(() -> internalCustomerV1Client.get(id));
+        return ControllerSupport.proxyHttpRequest(() -> internalCustomerV1Client.get(id));
     }
 
     @Override
     @PostMapping(path = "", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasAuthority('PERMISSION_CUSTOMER_WRITE')")
     public ResponseEntity<byte[]> insert(@RequestBody byte[] content) {
-        return ControllerSupport.executeHttpRequest(() -> internalCustomerV1Client.insert(content));
+        return ControllerSupport.proxyHttpRequest(() -> internalCustomerV1Client.insert(content));
     }
 
 }

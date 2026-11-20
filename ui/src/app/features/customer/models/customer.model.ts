@@ -54,3 +54,25 @@ export interface LegalEntityCustomer {
     name: string;
     registrationCode: string;
 }
+
+export enum AddressType {
+    Contact = 'CONTACT',
+    Billing = 'BILLING',
+}
+
+export interface CustomerAddressDetails {
+    countryCode: string;
+    administrativeArea?: string;
+    locality?: string;
+    addressLine1?: string;
+    addressLine2?: string;
+    postalCode?: string;
+}
+
+export interface NewCustomerAddress extends CustomerAddressDetails {
+    type: AddressType;
+}
+
+export interface CustomerAddress extends NewCustomerAddress {
+    id: string;
+}

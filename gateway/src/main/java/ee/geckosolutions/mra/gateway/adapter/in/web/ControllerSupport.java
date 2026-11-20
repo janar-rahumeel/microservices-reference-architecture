@@ -17,21 +17,37 @@
  */
 package ee.geckosolutions.mra.gateway.adapter.in.web;
 
+import java.util.Objects;
 import java.util.function.Supplier;
 
-import lombok.RequiredArgsConstructor;
+import ee.geckosolutions.mra.common.platform.web.ResourceHeaders;
+
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.springframework.web.util.UriComponentsBuilder;
 
-@Component
-@RequiredArgsConstructor
-public class ControllerSupport {
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
+public final class ControllerSupport {
 
-    public static ResponseEntity<byte[]> executeHttpRequest(Supplier<ResponseEntity<byte[]>> clientRequestSupplier) {
+    public static ResponseEntity<byte[]> proxyHttpRequest(Supplier<ResponseEntity<byte[]>> clientRequestSupplier) {
         ResponseEntity<byte[]> responseEntity = clientRequestSupplier.get();
-
         ResponseEntity.BodyBuilder bodyBuilder = ResponseEntity.status(responseEntity.getStatusCode());
+
+        if (responseEntity.getStatusCode().isSameCodeAs(HttpStatus.CREATED)) {
+            String resourceId = responseEntity.getHeaders().getFirst(ResourceHeaders.RESOURCE_ID);
+
+            if (resourceId == null) {
+                throw new IllegalStateException(
+                        "Downstream 201 response lacks the required %s header".formatted(ResourceHeaders.RESOURCE_ID));
+            }
+
+            String path = Objects.requireNonNull(ServletUriComponentsBuilder.fromCurrentRequestUri().build().getPath());
+            bodyBuilder.location(UriComponentsBuilder.fromPath(path).pathSegment(resourceId).build().toUri());
+        }
 
         MediaType contentType = responseEntity.getHeaders().getContentType();
         if (contentType != null) {

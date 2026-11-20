@@ -19,8 +19,8 @@ import lombok.Getter;
 @Getter
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 @JsonSubTypes({
-        @JsonSubTypes.Type(name = "PERSON", value = NewPersonCustomerV2.class),
-        @JsonSubTypes.Type(name = "LEGAL_ENTITY", value = NewLegalEntityCustomerV2.class) })
-public abstract class AbstractNewCustomerV2 {
+        @JsonSubTypes.Type(name = "PERSON", value = PersonCustomerV2Request.class),
+        @JsonSubTypes.Type(name = "LEGAL_ENTITY", value = LegalEntityCustomerV2Request.class) })
+public abstract class AbstractCustomerV2Request {
 
 }

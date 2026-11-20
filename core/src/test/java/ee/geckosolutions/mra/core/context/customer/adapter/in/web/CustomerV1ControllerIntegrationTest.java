@@ -88,7 +88,7 @@ class CustomerV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    void testThatInsertCustomerV1IsSuccessful() {
+    void testThatCreateCustomerV1IsSuccessful() {
         // given
         rabbitAdmin.purgeQueue(IntegrationTestConfiguration.EVENTS_QUEUE_NAME, true);
 
@@ -138,7 +138,7 @@ class CustomerV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    void testThatInsertCustomerV1IsNotSuccessfulWhenDuplicateCustomer() {
+    void testThatCreateCustomerV1IsNotSuccessfulWhenDuplicateCustomer() {
         // given
         NewCustomerV1 newCustomerV1 = NewCustomerV1.builder()
                 .type(CustomerTypeV1.COMPANY)

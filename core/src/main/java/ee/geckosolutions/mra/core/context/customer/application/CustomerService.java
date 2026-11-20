@@ -19,6 +19,7 @@ package ee.geckosolutions.mra.core.context.customer.application;
 
 import java.util.UUID;
 
+import ee.geckosolutions.mra.common.domain.validation.Invariants;
 import ee.geckosolutions.mra.common.platform.observation.ApplicationService;
 import ee.geckosolutions.mra.core.context.customer.application.exception.CustomerNotFoundException;
 import ee.geckosolutions.mra.core.context.customer.application.port.CustomerRepository;
@@ -66,6 +67,22 @@ public class CustomerService {
     }
 
     @Transactional
+    public Customer updatePersonCustomer(UUID id, String firstName, String lastName, String personalIdentificationCode) {
+        Customer customer = getById(id);
+        Invariants.check().that(customer instanceof PersonCustomer, "type", "validation.type-immutable").throwIfViolated();
+        PersonCustomer personCustomer = new PersonCustomer(id, firstName, lastName, personalIdentificationCode);
+
+        if (customerRepository
+                .personExistsByPersonalIdentificationCodeAndIdNot(personCustomer.getPersonalIdentificationCode(), id)) {
+            throw new DuplicateCustomerException(
+                    "Person with personal identification code already exists: "
+                            + personCustomer.getPersonalIdentificationCode());
+        }
+
+        return customerRepository.update(personCustomer);
+    }
+
+    @Transactional
     public Customer createLegalEntityCustomer(String name, String registrationCode) {
         LegalEntityCustomer customer = LegalEntityCustomer.createNew(name, registrationCode);
 
@@ -77,6 +94,25 @@ public class CustomerService {
         Customer persistedCustomer = customerRepository.create(customer);
         customer.drainDomainEvents().forEach(applicationEventPublisher::publishEvent);
         return persistedCustomer;
+    }
+
+    @Transactional
+    public Customer updateLegalEntityCustomer(UUID id, String name, String registrationCode) {
+        Customer customer = getById(id);
+        Invariants.check().that(customer instanceof LegalEntityCustomer, "type", "validation.type-immutable").throwIfViolated();
+        LegalEntityCustomer legalEntityCustomer = new LegalEntityCustomer(id, name, registrationCode);
+
+        if (customerRepository.legalEntityExistsByRegistrationCodeAndIdNot(legalEntityCustomer.getRegistrationCode(), id)) {
+            throw new DuplicateCustomerException(
+                    "Legal entity with registration code already exists: " + legalEntityCustomer.getRegistrationCode());
+        }
+
+        return customerRepository.update(legalEntityCustomer);
+    }
+
+    @Transactional
+    public void delete(UUID id) {
+        customerRepository.delete(id);
     }
 
 }

@@ -25,6 +25,7 @@ import jakarta.persistence.Transient;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Audited;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.domain.Persistable;
@@ -38,10 +39,12 @@ import org.springframework.data.util.ProxyUtils;
 public abstract class AbstractEntity<T> implements Persistable<T> {
 
     @Column(name = "created_at", updatable = false)
+    @Audited.Excluded
     @CreatedDate
     private Instant createdAt;
 
     @Column(name = "updated_at")
+    @Audited.Excluded
     @LastModifiedDate
     private Instant updatedAt;
 

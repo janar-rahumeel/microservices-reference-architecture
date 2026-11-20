@@ -23,12 +23,14 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withNoContent;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.net.ConnectException;
 import java.net.URI;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -37,12 +39,18 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
+import ee.geckosolutions.mra.common.contract.customer.web.dto.AddressTypeV2;
+import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerAddressV2;
+import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerAddressV2Request;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerSearchElementV2Response;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerSearchPageV2Response;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerTypeV2;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.LegalEntityCustomerV2;
-import ee.geckosolutions.mra.common.contract.customer.web.dto.NewLegalEntityCustomerV2;
+import ee.geckosolutions.mra.common.contract.customer.web.dto.LegalEntityCustomerV2Request;
+import ee.geckosolutions.mra.common.contract.customer.web.dto.NewCustomerAddressV2Request;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.PersonCustomerV2;
+import ee.geckosolutions.mra.common.contract.customer.web.dto.PersonCustomerV2Request;
+import ee.geckosolutions.mra.common.platform.web.ResourceHeaders;
 import ee.geckosolutions.mra.common.platform.web.dto.ErrorResponseV2;
 import ee.geckosolutions.mra.common.test.TestJwtUtil;
 import ee.geckosolutions.mra.gateway.security.config.SecurityConfiguration;
@@ -259,7 +267,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    void testThatInsertCustomerV2IsSuccessful() {
+    void testThatCreateCustomerV2IsSuccessful() {
         // given
         String customerId = UUID.randomUUID().toString();
         String name = "Chuck Norris Ltd.";
@@ -271,14 +279,15 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
                 .andExpect(header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE))
                 .andExpect(header("traceparent", matchesPattern("00-4bf92f3577b34da6a3ce929d0e0e4736-[0-9a-f]{16}-01")))
                 .andRespond(
-                        withSuccess(
-                                "{\"id\":\"" + customerId + "\",\"type\":\"LEGAL_ENTITY\",\"name\":\"" + name
-                                        + "\",\"registrationCode\":\"" + registrationCode + "\"}",
-                                MediaType.APPLICATION_JSON));
+                        withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
+                                .header(ResourceHeaders.RESOURCE_ID, customerId)
+                                .body(
+                                        "{\"id\":\"" + customerId + "\",\"type\":\"LEGAL_ENTITY\",\"name\":\"" + name
+                                                + "\",\"registrationCode\":\"" + registrationCode + "\"}"));
 
         mockAuthenticatedUser();
 
-        NewLegalEntityCustomerV2 newLegalEntityCustomerV2 = NewLegalEntityCustomerV2.builder()
+        LegalEntityCustomerV2Request newLegalEntityCustomerV2 = LegalEntityCustomerV2Request.builder()
                 .name(name)
                 .registrationCode(registrationCode)
                 .build();
@@ -287,14 +296,16 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         httpHeaders.setAccept(List.of(MediaType.APPLICATION_JSON));
         httpHeaders.setContentType(MediaType.APPLICATION_JSON);
         httpHeaders.set("traceparent", "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01");
-        HttpEntity<NewLegalEntityCustomerV2> httpEntity = new HttpEntity<>(newLegalEntityCustomerV2, httpHeaders);
+        HttpEntity<LegalEntityCustomerV2Request> httpEntity = new HttpEntity<>(newLegalEntityCustomerV2, httpHeaders);
 
         // when
         ResponseEntity<LegalEntityCustomerV2> responseEntity = testRestTemplate
                 .exchange("/api/v2/customers", HttpMethod.POST, httpEntity, LegalEntityCustomerV2.class);
 
         // then
-        assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(responseEntity.getHeaders().getLocation()).isEqualTo(URI.create("/api/v2/customers/" + customerId));
+        assertThat(responseEntity.getHeaders().getFirst(ResourceHeaders.RESOURCE_ID)).isNull();
 
         LegalEntityCustomerV2 legalEntityCustomerV2 = responseEntity.getBody();
         assertThat(legalEntityCustomerV2).isNotNull();
@@ -306,7 +317,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    void testThatInsertCustomerV2BadRequestReturnsErrorResponse() {
+    void testThatCreateCustomerV2BadRequestReturnsErrorResponse() {
         // given
         String errorId = UUID.randomUUID().toString();
         String errorMessage = "Invalid customer payload";
@@ -322,12 +333,15 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
 
         mockAuthenticatedUser();
 
-        NewLegalEntityCustomerV2 invalidPayload = NewLegalEntityCustomerV2.builder().name("").registrationCode("").build();
+        LegalEntityCustomerV2Request invalidPayload = LegalEntityCustomerV2Request.builder()
+                .name("")
+                .registrationCode("")
+                .build();
         HttpHeaders httpHeaders = new HttpHeaders();
         httpHeaders.setBearerAuth(TestJwtUtil.getToken());
         httpHeaders.setAccept(List.of(MediaType.APPLICATION_JSON));
         httpHeaders.setContentType(MediaType.APPLICATION_JSON);
-        HttpEntity<NewLegalEntityCustomerV2> httpEntity = new HttpEntity<>(invalidPayload, httpHeaders);
+        HttpEntity<LegalEntityCustomerV2Request> httpEntity = new HttpEntity<>(invalidPayload, httpHeaders);
 
         // when
         ResponseEntity<String> responseEntity = testRestTemplate
@@ -358,7 +372,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
 
         mockAuthenticatedUser();
 
-        NewLegalEntityCustomerV2 validPayload = NewLegalEntityCustomerV2.builder()
+        LegalEntityCustomerV2Request validPayload = LegalEntityCustomerV2Request.builder()
                 .name("Timeout Ltd.")
                 .registrationCode("US656701")
                 .build();
@@ -366,7 +380,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         httpHeaders.setBearerAuth(TestJwtUtil.getToken());
         httpHeaders.setAccept(List.of(MediaType.APPLICATION_JSON));
         httpHeaders.setContentType(MediaType.APPLICATION_JSON);
-        HttpEntity<NewLegalEntityCustomerV2> httpEntity = new HttpEntity<>(validPayload, httpHeaders);
+        HttpEntity<LegalEntityCustomerV2Request> httpEntity = new HttpEntity<>(validPayload, httpHeaders);
 
         // when
         ResponseEntity<String> responseEntity = testRestTemplate
@@ -407,6 +421,309 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
 
         assertThat(responseBody).matches(
                 "\\{\"id\":\".*\",\"errorCode\":\"general\\.technical\\.unauthorized\",\"message\":\"Authentication is required\"}");
+    }
+
+    @Test
+    void testThatCreateCustomerV2ReturnsInternalServerErrorWhenResourceIdHeaderIsMissing() {
+        // given
+        coreServiceMockRestServiceServer.expect(requestTo(URI.create("http://core.test/internal/api/v2/customers")))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(
+                        withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
+                                .body("{\"id\":\"" + UUID.randomUUID() + "\",\"type\":\"LEGAL_ENTITY\"}"));
+        mockAuthenticatedUser();
+
+        LegalEntityCustomerV2Request payload = LegalEntityCustomerV2Request.builder()
+                .name("No Header Ltd.")
+                .registrationCode("US656702")
+                .build();
+
+        // when
+        ResponseEntity<String> responseEntity = testRestTemplate
+                .exchange("/api/v2/customers", HttpMethod.POST, authenticatedHttpEntity(payload), String.class);
+
+        // then
+        assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(responseEntity.getHeaders().getLocation()).isNull();
+
+        coreServiceMockRestServiceServer.verify();
+    }
+
+    @Test
+    void testThatUpdateCustomerV2IsSuccessful() {
+        // given
+        String customerId = UUID.randomUUID().toString();
+
+        coreServiceMockRestServiceServer
+                .expect(requestTo(URI.create("http://core.test/internal/api/v2/customers/" + customerId)))
+                .andExpect(method(HttpMethod.PUT))
+                .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
+                .andExpect(header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE))
+                .andRespond(
+                        withSuccess(
+                                "{\"id\":\"" + customerId
+                                        + "\",\"type\":\"PERSON\",\"firstName\":\"Carlos\",\"lastName\":\"Norris\","
+                                        + "\"personalIdentificationCode\":\"38208273384\"}",
+                                MediaType.APPLICATION_JSON));
+        mockAuthenticatedUser();
+
+        PersonCustomerV2Request payload = PersonCustomerV2Request.builder()
+                .firstName("Carlos")
+                .lastName("Norris")
+                .personalIdentificationCode("38208273384")
+                .build();
+
+        // when
+        ResponseEntity<PersonCustomerV2> responseEntity = testRestTemplate.exchange(
+                "/api/v2/customers/" + customerId,
+                HttpMethod.PUT,
+                authenticatedHttpEntity(payload),
+                PersonCustomerV2.class);
+
+        // then
+        assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(responseEntity.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+
+        PersonCustomerV2 personCustomerV2 = responseEntity.getBody();
+        assertThat(personCustomerV2).isNotNull();
+        assertThat(personCustomerV2.getId()).isEqualTo(UUID.fromString(customerId));
+        assertThat(personCustomerV2.getFirstName()).isEqualTo("Carlos");
+
+        coreServiceMockRestServiceServer.verify();
+    }
+
+    @Test
+    void testThatGetCustomerAddressesV2IsSuccessful() {
+        // given
+        String customerId = UUID.randomUUID().toString();
+
+        coreServiceMockRestServiceServer
+                .expect(requestTo(URI.create("http://core.test/internal/api/v2/customers/" + customerId + "/addresses")))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
+                .andRespond(withSuccess("[" + addressJson("contact") + "]", MediaType.APPLICATION_JSON));
+        mockAuthenticatedUser();
+
+        // when
+        ResponseEntity<CustomerAddressV2[]> responseEntity = testRestTemplate.exchange(
+                "/api/v2/customers/" + customerId + "/addresses",
+                HttpMethod.GET,
+                authenticatedHttpEntity(null),
+                CustomerAddressV2[].class);
+
+        // then
+        assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        CustomerAddressV2[] addresses = responseEntity.getBody();
+        assertThat(addresses).hasSize(1);
+        assertThat(addresses[0].getType()).isEqualTo(AddressTypeV2.CONTACT);
+        assertThat(addresses[0].getCountryCode()).isEqualTo("EE");
+
+        coreServiceMockRestServiceServer.verify();
+    }
+
+    @Test
+    void testThatGetCustomerAddressV2IsSuccessful() {
+        // given
+        String customerId = UUID.randomUUID().toString();
+
+        coreServiceMockRestServiceServer.expect(
+                requestTo(URI.create("http://core.test/internal/api/v2/customers/" + customerId + "/addresses/billing")))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
+                .andRespond(withSuccess(addressJson("billing"), MediaType.APPLICATION_JSON));
+        mockAuthenticatedUser();
+
+        // when
+        ResponseEntity<CustomerAddressV2> responseEntity = testRestTemplate.exchange(
+                "/api/v2/customers/" + customerId + "/addresses/billing",
+                HttpMethod.GET,
+                authenticatedHttpEntity(null),
+                CustomerAddressV2.class);
+
+        // then
+        assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        CustomerAddressV2 address = responseEntity.getBody();
+        assertThat(address).isNotNull();
+        assertThat(address.getType()).isEqualTo(AddressTypeV2.BILLING);
+
+        coreServiceMockRestServiceServer.verify();
+    }
+
+    @Test
+    void testThatCreateCustomerAddressV2IsSuccessfulAndReturnsRelativeLocation() {
+        // given
+        String customerId = UUID.randomUUID().toString();
+
+        coreServiceMockRestServiceServer
+                .expect(requestTo(URI.create("http://core.test/internal/api/v2/customers/" + customerId + "/addresses")))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
+                .andExpect(header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE))
+                .andRespond(
+                        withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
+                                .header(ResourceHeaders.RESOURCE_ID, "contact")
+                                .body(addressJson("contact")));
+        mockAuthenticatedUser();
+
+        NewCustomerAddressV2Request payload = NewCustomerAddressV2Request.builder()
+                .type(AddressTypeV2.CONTACT)
+                .countryCode("EE")
+                .locality("Tallinn")
+                .build();
+
+        // when
+        ResponseEntity<CustomerAddressV2> responseEntity = testRestTemplate.exchange(
+                "/api/v2/customers/" + customerId + "/addresses",
+                HttpMethod.POST,
+                authenticatedHttpEntity(payload),
+                CustomerAddressV2.class);
+
+        // then
+        assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(responseEntity.getHeaders().getLocation())
+                .isEqualTo(URI.create("/api/v2/customers/" + customerId + "/addresses/contact"));
+        assertThat(responseEntity.getHeaders().getFirst(ResourceHeaders.RESOURCE_ID)).isNull();
+
+        CustomerAddressV2 address = responseEntity.getBody();
+        assertThat(address).isNotNull();
+        assertThat(address.getType()).isEqualTo(AddressTypeV2.CONTACT);
+
+        coreServiceMockRestServiceServer.verify();
+    }
+
+    @Test
+    void testThatCreateCustomerAddressV2ForwardsConflictErrorResponse() {
+        // given
+        String customerId = UUID.randomUUID().toString();
+        String errorResponseJson = """
+                {"id":"%s","errorCode":"customer-address.business.duplicate-entity","message":"duplicate"}
+                """.formatted(UUID.randomUUID());
+
+        coreServiceMockRestServiceServer
+                .expect(requestTo(URI.create("http://core.test/internal/api/v2/customers/" + customerId + "/addresses")))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.CONFLICT).contentType(MediaType.APPLICATION_JSON).body(errorResponseJson));
+        mockAuthenticatedUser();
+
+        NewCustomerAddressV2Request payload = NewCustomerAddressV2Request.builder()
+                .type(AddressTypeV2.CONTACT)
+                .countryCode("EE")
+                .build();
+
+        // when
+        ResponseEntity<ErrorResponseV2> responseEntity = testRestTemplate.exchange(
+                "/api/v2/customers/" + customerId + "/addresses",
+                HttpMethod.POST,
+                authenticatedHttpEntity(payload),
+                ErrorResponseV2.class);
+
+        // then
+        assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(responseEntity.getHeaders().getLocation()).isNull();
+
+        ErrorResponseV2 errorResponseV2 = responseEntity.getBody();
+        assertThat(errorResponseV2).isNotNull();
+        assertThat(errorResponseV2.errorCode()).isEqualTo("customer-address.business.duplicate-entity");
+
+        coreServiceMockRestServiceServer.verify();
+    }
+
+    @Test
+    void testThatUpdateCustomerAddressV2IsSuccessful() {
+        // given
+        String customerId = UUID.randomUUID().toString();
+
+        coreServiceMockRestServiceServer.expect(
+                requestTo(URI.create("http://core.test/internal/api/v2/customers/" + customerId + "/addresses/contact")))
+                .andExpect(method(HttpMethod.PUT))
+                .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
+                .andExpect(header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE))
+                .andRespond(withSuccess(addressJson("contact"), MediaType.APPLICATION_JSON));
+        mockAuthenticatedUser();
+
+        CustomerAddressV2Request payload = CustomerAddressV2Request.builder().countryCode("EE").locality("Tartu").build();
+
+        // when
+        ResponseEntity<CustomerAddressV2> responseEntity = testRestTemplate.exchange(
+                "/api/v2/customers/" + customerId + "/addresses/contact",
+                HttpMethod.PUT,
+                authenticatedHttpEntity(payload),
+                CustomerAddressV2.class);
+
+        // then
+        assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        CustomerAddressV2 address = responseEntity.getBody();
+        assertThat(address).isNotNull();
+        assertThat(address.getType()).isEqualTo(AddressTypeV2.CONTACT);
+
+        coreServiceMockRestServiceServer.verify();
+    }
+
+    @Test
+    void testThatDeleteCustomerAddressV2IsSuccessful() {
+        // given
+        String customerId = UUID.randomUUID().toString();
+
+        coreServiceMockRestServiceServer.expect(
+                requestTo(URI.create("http://core.test/internal/api/v2/customers/" + customerId + "/addresses/contact")))
+                .andExpect(method(HttpMethod.DELETE))
+                .andRespond(withNoContent());
+        mockAuthenticatedUser();
+
+        // when
+        ResponseEntity<Void> responseEntity = testRestTemplate.exchange(
+                "/api/v2/customers/" + customerId + "/addresses/contact",
+                HttpMethod.DELETE,
+                authenticatedHttpEntity(null),
+                Void.class);
+
+        // then
+        assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(responseEntity.getHeaders().getLocation()).isNull();
+
+        coreServiceMockRestServiceServer.verify();
+    }
+
+    @Test
+    void testThatCreateCustomerAddressV2WithoutBearerAuthReturnsUnauthorized() {
+        // given
+        String customerId = UUID.randomUUID().toString();
+        NewCustomerAddressV2Request payload = NewCustomerAddressV2Request.builder()
+                .type(AddressTypeV2.CONTACT)
+                .countryCode("EE")
+                .build();
+
+        HttpHeaders httpHeaders = new HttpHeaders();
+        httpHeaders.setAccept(List.of(MediaType.APPLICATION_JSON));
+        httpHeaders.setContentType(MediaType.APPLICATION_JSON);
+
+        // when
+        ResponseEntity<String> responseEntity = testRestTemplate.exchange(
+                "/api/v2/customers/" + customerId + "/addresses",
+                HttpMethod.POST,
+                new HttpEntity<>(payload, httpHeaders),
+                String.class);
+
+        // then
+        assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    private static String addressJson(String type) {
+        return "{\"id\":\"%s\",\"type\":\"%s\",\"countryCode\":\"EE\",\"locality\":\"Tallinn\"}"
+                .formatted(UUID.randomUUID(), type.toUpperCase(Locale.ROOT));
+    }
+
+    private static HttpEntity<Object> authenticatedHttpEntity(Object body) {
+        HttpHeaders httpHeaders = new HttpHeaders();
+        httpHeaders.setBearerAuth(TestJwtUtil.getToken());
+        httpHeaders.setAccept(List.of(MediaType.APPLICATION_JSON));
+        if (body != null) {
+            httpHeaders.setContentType(MediaType.APPLICATION_JSON);
+        }
+        return new HttpEntity<>(body, httpHeaders);
     }
 
 }

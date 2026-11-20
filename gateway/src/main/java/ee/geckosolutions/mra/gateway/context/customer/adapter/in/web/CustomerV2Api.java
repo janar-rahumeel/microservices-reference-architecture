@@ -18,19 +18,22 @@
 package ee.geckosolutions.mra.gateway.context.customer.adapter.in.web;
 
 import java.util.UUID;
-import java.util.concurrent.Callable;
 
+import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerAddressV2;
+import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerAddressV2Request;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerSearchPageV2Response;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.LegalEntityCustomerV2;
-import ee.geckosolutions.mra.common.contract.customer.web.dto.NewLegalEntityCustomerV2;
-import ee.geckosolutions.mra.common.contract.customer.web.dto.NewPersonCustomerV2;
+import ee.geckosolutions.mra.common.contract.customer.web.dto.LegalEntityCustomerV2Request;
+import ee.geckosolutions.mra.common.contract.customer.web.dto.NewCustomerAddressV2Request;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.PersonCustomerV2;
+import ee.geckosolutions.mra.common.contract.customer.web.dto.PersonCustomerV2Request;
 import ee.geckosolutions.mra.common.platform.web.dto.ErrorResponseV2;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -71,29 +74,6 @@ public interface CustomerV2Api {
     ResponseEntity<byte[]> search(MultiValueMap<String, String> parameters);
 
     @Operation(
-            summary = "Create a new customer",
-            description = "Creates a new customer",
-            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-                    required = true,
-                    content = @Content(
-                            schema = @Schema(oneOf = { NewPersonCustomerV2.class, NewLegalEntityCustomerV2.class }))),
-            responses = {
-                    @ApiResponse(
-                            responseCode = "200",
-                            description = "Customer created",
-                            content = @Content(
-                                    schema = @Schema(oneOf = { PersonCustomerV2.class, LegalEntityCustomerV2.class }))),
-                    @ApiResponse(
-                            responseCode = "400",
-                            description = "Invalid input",
-                            content = @Content(schema = @Schema(implementation = ErrorResponseV2.class))),
-                    @ApiResponse(
-                            responseCode = "409",
-                            description = "Customer already exists",
-                            content = @Content(schema = @Schema(implementation = ErrorResponseV2.class))) })
-    Callable<ResponseEntity<byte[]>> insert(byte[] content);
-
-    @Operation(
             summary = "Get customer by ID",
             description = "Returns a single customer",
             responses = {
@@ -106,6 +86,168 @@ public interface CustomerV2Api {
                             responseCode = "404",
                             description = "Customer not found",
                             content = @Content(schema = @Schema(implementation = ErrorResponseV2.class))) })
-    Callable<ResponseEntity<byte[]>> get(UUID id);
+    ResponseEntity<byte[]> get(UUID id);
+
+    @Operation(
+            summary = "Create a new customer",
+            description = "Creates a new customer",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    required = true,
+                    content = @Content(
+                            schema = @Schema(oneOf = { PersonCustomerV2Request.class, LegalEntityCustomerV2Request.class }))),
+            responses = {
+                    @ApiResponse(
+                            responseCode = "201",
+                            description = "Customer created",
+                            content = @Content(
+                                    schema = @Schema(oneOf = { PersonCustomerV2.class, LegalEntityCustomerV2.class }))),
+                    @ApiResponse(
+                            responseCode = "400",
+                            description = "Invalid input",
+                            content = @Content(schema = @Schema(implementation = ErrorResponseV2.class))),
+                    @ApiResponse(
+                            responseCode = "409",
+                            description = "Customer already exists",
+                            content = @Content(schema = @Schema(implementation = ErrorResponseV2.class))) })
+    ResponseEntity<byte[]> create(byte[] content);
+
+    @Operation(
+            summary = "Update customer",
+            description = "Replaces the customer details. The customer type cannot be changed",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    required = true,
+                    content = @Content(
+                            schema = @Schema(oneOf = { PersonCustomerV2Request.class, LegalEntityCustomerV2Request.class }))),
+            responses = {
+                    @ApiResponse(
+                            responseCode = "200",
+                            description = "Customer updated",
+                            content = @Content(
+                                    schema = @Schema(oneOf = { PersonCustomerV2.class, LegalEntityCustomerV2.class }))),
+                    @ApiResponse(
+                            responseCode = "404",
+                            description = "Customer not found",
+                            content = @Content(schema = @Schema(implementation = ErrorResponseV2.class))),
+                    @ApiResponse(
+                            responseCode = "409",
+                            description = "Another customer already has the same code",
+                            content = @Content(schema = @Schema(implementation = ErrorResponseV2.class))),
+                    @ApiResponse(
+                            responseCode = "422",
+                            description = "Invalid input or customer type changed",
+                            content = @Content(schema = @Schema(implementation = ErrorResponseV2.class))) })
+    ResponseEntity<byte[]> update(UUID id, byte[] content);
+
+    @Operation(
+            summary = "Delete customer by ID",
+            description = "Deletes the customer",
+            responses = {
+                    @ApiResponse(responseCode = "204", description = "Customer deleted"),
+                    @ApiResponse(
+                            responseCode = "404",
+                            description = "Customer not found",
+                            content = @Content(schema = @Schema(implementation = ErrorResponseV2.class))) })
+    ResponseEntity<byte[]> delete(UUID id);
+
+    @Operation(
+            summary = "Get customer addresses",
+            description = "Returns all addresses of the customer",
+            responses = {
+                    @ApiResponse(
+                            responseCode = "200",
+                            description = "Addresses found",
+                            content = @Content(
+                                    array = @ArraySchema(schema = @Schema(implementation = CustomerAddressV2.class)))),
+                    @ApiResponse(
+                            responseCode = "404",
+                            description = "Customer not found",
+                            content = @Content(schema = @Schema(implementation = ErrorResponseV2.class))) })
+    ResponseEntity<byte[]> getAddresses(UUID id);
+
+    @Operation(
+            summary = "Get customer address by type",
+            description = "Returns the customer address of the given type",
+            parameters = @Parameter(
+                    name = "type",
+                    in = ParameterIn.PATH,
+                    description = "Address type, lower case",
+                    schema = @Schema(allowableValues = { "contact", "billing" })),
+            responses = {
+                    @ApiResponse(
+                            responseCode = "200",
+                            description = "Address found",
+                            content = @Content(schema = @Schema(implementation = CustomerAddressV2.class))),
+                    @ApiResponse(
+                            responseCode = "404",
+                            description = "Customer or address not found",
+                            content = @Content(schema = @Schema(implementation = ErrorResponseV2.class))) })
+    ResponseEntity<byte[]> getAddress(UUID id, String type);
+
+    @Operation(
+            summary = "Create customer address",
+            description = "Creates an address. A customer can have at most one address per type",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    required = true,
+                    content = @Content(schema = @Schema(implementation = NewCustomerAddressV2Request.class))),
+            responses = {
+                    @ApiResponse(
+                            responseCode = "201",
+                            description = "Address created, see the Location header",
+                            content = @Content(schema = @Schema(implementation = CustomerAddressV2.class))),
+                    @ApiResponse(
+                            responseCode = "400",
+                            description = "Invalid input",
+                            content = @Content(schema = @Schema(implementation = ErrorResponseV2.class))),
+                    @ApiResponse(
+                            responseCode = "404",
+                            description = "Customer not found",
+                            content = @Content(schema = @Schema(implementation = ErrorResponseV2.class))),
+                    @ApiResponse(
+                            responseCode = "409",
+                            description = "Address of this type already exists",
+                            content = @Content(schema = @Schema(implementation = ErrorResponseV2.class))) })
+    ResponseEntity<byte[]> createAddress(UUID id, byte[] content);
+
+    @Operation(
+            summary = "Update customer address",
+            description = "Replaces the customer address of the given type",
+            parameters = @Parameter(
+                    name = "type",
+                    in = ParameterIn.PATH,
+                    description = "Address type, lower case",
+                    schema = @Schema(allowableValues = { "contact", "billing" })),
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    required = true,
+                    content = @Content(schema = @Schema(implementation = CustomerAddressV2Request.class))),
+            responses = {
+                    @ApiResponse(
+                            responseCode = "200",
+                            description = "Address updated",
+                            content = @Content(schema = @Schema(implementation = CustomerAddressV2.class))),
+                    @ApiResponse(
+                            responseCode = "400",
+                            description = "Invalid input",
+                            content = @Content(schema = @Schema(implementation = ErrorResponseV2.class))),
+                    @ApiResponse(
+                            responseCode = "404",
+                            description = "Customer or address not found",
+                            content = @Content(schema = @Schema(implementation = ErrorResponseV2.class))) })
+    ResponseEntity<byte[]> updateAddress(UUID id, String type, byte[] content);
+
+    @Operation(
+            summary = "Delete customer address",
+            description = "Deletes the customer address of the given type",
+            parameters = @Parameter(
+                    name = "type",
+                    in = ParameterIn.PATH,
+                    description = "Address type, lower case",
+                    schema = @Schema(allowableValues = { "contact", "billing" })),
+            responses = {
+                    @ApiResponse(responseCode = "204", description = "Address deleted"),
+                    @ApiResponse(
+                            responseCode = "404",
+                            description = "Customer or address not found",
+                            content = @Content(schema = @Schema(implementation = ErrorResponseV2.class))) })
+    ResponseEntity<byte[]> deleteAddress(UUID id, String type);
 
 }

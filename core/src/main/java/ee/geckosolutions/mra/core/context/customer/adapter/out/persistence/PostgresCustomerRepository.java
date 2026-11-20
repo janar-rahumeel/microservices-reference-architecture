@@ -31,7 +31,9 @@ import ee.geckosolutions.mra.common.platform.observation.AdapterDirection;
 import ee.geckosolutions.mra.common.platform.observation.AdapterType;
 import ee.geckosolutions.mra.common.platform.observation.BoundedContext;
 import ee.geckosolutions.mra.core.context.customer.adapter.out.persistence.entity.CustomerEntity;
+import ee.geckosolutions.mra.core.context.customer.adapter.out.persistence.repository.CustomerAddressJpaRepository;
 import ee.geckosolutions.mra.core.context.customer.adapter.out.persistence.repository.CustomerJpaRepository;
+import ee.geckosolutions.mra.core.context.customer.application.exception.CustomerNotFoundException;
 import ee.geckosolutions.mra.core.context.customer.application.port.CustomerRepository;
 import ee.geckosolutions.mra.core.context.customer.domain.model.Customer;
 import ee.geckosolutions.mra.core.context.customer.domain.model.CustomerType;
@@ -54,6 +56,7 @@ import org.springframework.stereotype.Repository;
 public class PostgresCustomerRepository implements CustomerRepository {
 
     private final CustomerJpaRepository customerJpaRepository;
+    private final CustomerAddressJpaRepository customerAddressJpaRepository;
 
     @Override
     public Page<Customer> findBy(@Nullable String partialName, @Nullable Long partialCode, Pageable pageable) {
@@ -143,8 +146,37 @@ public class PostgresCustomerRepository implements CustomerRepository {
     }
 
     @Override
+    public boolean personExistsByPersonalIdentificationCodeAndIdNot(String personalIdentificationCode, UUID id) {
+        return customerJpaRepository.existsByPersonalIdentificationCodeAndIdNot(personalIdentificationCode, id);
+    }
+
+    @Override
+    public boolean legalEntityExistsByRegistrationCodeAndIdNot(String registrationCode, UUID id) {
+        return customerJpaRepository.existsByRegistrationCodeAndIdNot(registrationCode, id);
+    }
+
+    @Override
     public Customer create(Customer customer) {
         CustomerEntity customerEntity = toEntity(customer);
+        return toDomain(customerJpaRepository.save(customerEntity));
+    }
+
+    @Override
+    public Customer update(Customer customer) {
+        CustomerEntity customerEntity = customerJpaRepository.findById(customer.getId())
+                .orElseThrow(() -> new CustomerNotFoundException(customer.getId()));
+
+        if (customer instanceof PersonCustomer personCustomer) {
+            customerEntity.setFirstName(personCustomer.getFirstName());
+            customerEntity.setLastName(personCustomer.getLastName());
+            customerEntity.setPersonalIdentificationCode(personCustomer.getPersonalIdentificationCode());
+        } else if (customer instanceof LegalEntityCustomer legalEntityCustomer) {
+            customerEntity.setName(legalEntityCustomer.getName());
+            customerEntity.setRegistrationCode(legalEntityCustomer.getRegistrationCode());
+        } else {
+            throw new IllegalArgumentException("Unsupported customer type: " + customer.getClass().getName());
+        }
+
         return toDomain(customerJpaRepository.save(customerEntity));
     }
 
@@ -183,6 +215,13 @@ public class PostgresCustomerRepository implements CustomerRepository {
         }
 
         throw new IllegalArgumentException("Unsupported customer type in persistence: " + entity.getType());
+    }
+
+    @Override
+    public void delete(UUID id) {
+        CustomerEntity customerEntity = customerJpaRepository.findById(id).orElseThrow(() -> new CustomerNotFoundException(id));
+        customerAddressJpaRepository.deleteAll(customerAddressJpaRepository.findAllByCustomerIdOrderByType(id));
+        customerJpaRepository.delete(customerEntity);
     }
 
 }

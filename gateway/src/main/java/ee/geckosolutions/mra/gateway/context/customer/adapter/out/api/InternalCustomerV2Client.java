@@ -30,9 +30,11 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.service.annotation.DeleteExchange;
 import org.springframework.web.service.annotation.GetExchange;
 import org.springframework.web.service.annotation.HttpExchange;
 import org.springframework.web.service.annotation.PostExchange;
+import org.springframework.web.service.annotation.PutExchange;
 
 @Adapter(direction = AdapterDirection.OUT, type = AdapterType.REST_CLIENT, boundedContext = BoundedContext.CUSTOMER)
 @HttpExchange(url = "/internal/api/v2/customers")
@@ -45,6 +47,33 @@ public interface InternalCustomerV2Client {
     ResponseEntity<byte[]> get(@PathVariable UUID id);
 
     @PostExchange(contentType = MediaType.APPLICATION_JSON_VALUE, accept = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<byte[]> insert(@RequestBody byte[] content);
+    ResponseEntity<byte[]> create(@RequestBody byte[] content);
+
+    @PutExchange(url = "/{id}", contentType = MediaType.APPLICATION_JSON_VALUE, accept = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<byte[]> update(@PathVariable UUID id, @RequestBody byte[] content);
+
+    @DeleteExchange(url = "/{id}", accept = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<byte[]> delete(@PathVariable UUID id);
+
+    @GetExchange(url = "/{id}/addresses", accept = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<byte[]> getAddresses(@PathVariable UUID id);
+
+    @GetExchange(url = "/{id}/addresses/{type}", accept = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<byte[]> getAddress(@PathVariable UUID id, @PathVariable String type);
+
+    @PostExchange(
+            url = "/{id}/addresses",
+            contentType = MediaType.APPLICATION_JSON_VALUE,
+            accept = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<byte[]> createAddress(@PathVariable UUID id, @RequestBody byte[] content);
+
+    @PutExchange(
+            url = "/{id}/addresses/{type}",
+            contentType = MediaType.APPLICATION_JSON_VALUE,
+            accept = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<byte[]> updateAddress(@PathVariable UUID id, @PathVariable String type, @RequestBody byte[] content);
+
+    @DeleteExchange(url = "/{id}/addresses/{type}", accept = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<byte[]> deleteAddress(@PathVariable UUID id, @PathVariable String type);
 
 }

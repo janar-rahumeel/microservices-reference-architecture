@@ -3,6 +3,8 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    effect,
+    forwardRef,
     inject,
     Signal,
     signal,
@@ -13,20 +15,32 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelect, MatSelectChange, MatSelectModule } from '@angular/material/select';
-import { AbstractEditEntityDirective } from '@shared/edit-entity/abstract-edit-entity.directive';
-import { EditEntityStateService } from '@shared/edit-entity/edit-entity-state.service';
+import { AbstractEditEntityForm } from '@shared/edit-entity/abstract-edit-entity.form';
+import { EDIT_ENTITY_SUB_FORM_HOST } from '@shared/edit-entity/abstract-edit-entity-sub-form';
 import { FieldErrorDirective } from '@shared/directives/field-error.directive';
 import { CustomerService } from '../../data-access/customer.service';
-import { Customer, CustomerType } from '../../models/customer.model';
+import { CustomerAddressFormComponent } from '../customer-address-form/customer-address-form.component';
+import { AddressType, Customer, CustomerAddress, CustomerType } from '../../models/customer.model';
 
 @Component({
     selector: 'mra-customer-form',
     templateUrl: './customer-form.component.html',
-    imports: [FieldErrorDirective, MatFormFieldModule, MatInputModule, MatSelectModule, ReactiveFormsModule],
-    providers: [EditEntityStateService, CustomerService],
+    styleUrl: './customer-form.component.scss',
+    imports: [
+        CustomerAddressFormComponent,
+        FieldErrorDirective,
+        MatFormFieldModule,
+        MatInputModule,
+        MatSelectModule,
+        ReactiveFormsModule,
+    ],
+    providers: [
+        CustomerService,
+        { provide: EDIT_ENTITY_SUB_FORM_HOST, useExisting: forwardRef((): typeof CustomerFormComponent => CustomerFormComponent) },
+    ],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CustomerFormComponent extends AbstractEditEntityDirective<CustomerService, Customer, string> implements AfterViewInit {
+export class CustomerFormComponent extends AbstractEditEntityForm<CustomerService, Customer, string> implements AfterViewInit {
     protected readonly types: Signal<CustomerType[]> = signal([CustomerType.Person, CustomerType.LegalEntity]);
     protected readonly selectedType: WritableSignal<CustomerType> = signal(CustomerType.Person);
     protected readonly entityForm: Signal<FormGroup> = computed(() =>
@@ -46,12 +60,46 @@ export class CustomerFormComponent extends AbstractEditEntityDirective<CustomerS
         registrationCode: new FormControl(undefined, Validators.required),
     });
 
+    private readonly addresses: WritableSignal<CustomerAddress[]> = signal([]);
+    private loadedAddressesCustomerId?: string;
+
+    protected readonly AddressType: typeof AddressType = AddressType;
+    protected readonly contactAddress: Signal<CustomerAddress | undefined> = computed((): CustomerAddress | undefined =>
+        this.addresses().find((address: CustomerAddress): boolean => address.type === AddressType.Contact),
+    );
+    protected readonly billingAddress: Signal<CustomerAddress | undefined> = computed((): CustomerAddress | undefined =>
+        this.addresses().find((address: CustomerAddress): boolean => address.type === AddressType.Billing),
+    );
+
     public constructor() {
         super(inject(CustomerService));
+
+        effect((): void => {
+            const customer: Customer | undefined = this.entity();
+            if (!customer) {
+                return;
+            }
+
+            this.selectedType.set(customer.type);
+
+            if (customer.id && customer.id !== this.loadedAddressesCustomerId) {
+                this.personForm.get('type')?.disable({ emitEvent: false });
+                this.legalEntityForm.get('type')?.disable({ emitEvent: false });
+
+                this.loadedAddressesCustomerId = customer.id;
+                this.subscribeOnce(this.entityService.getAddresses(customer.id), (addresses: CustomerAddress[]): void =>
+                    this.addresses.set(addresses),
+                );
+            }
+        });
     }
 
     public override getDisplayWidth(): number {
-        return 300;
+        return 440;
+    }
+
+    protected override isContainerClosedAfterInsert(): boolean {
+        return false;
     }
 
     public ngAfterViewInit(): void {

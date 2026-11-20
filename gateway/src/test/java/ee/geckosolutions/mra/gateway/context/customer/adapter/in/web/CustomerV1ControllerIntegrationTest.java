@@ -112,7 +112,7 @@ class CustomerV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    void testThatInsertCustomerV1IsSuccessful() {
+    void testThatCreateCustomerV1IsSuccessful() {
         // given
         String customerId = UUID.randomUUID().toString();
         String name = "Chuck Norris Ltd.";
