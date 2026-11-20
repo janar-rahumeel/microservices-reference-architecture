@@ -33,6 +33,9 @@
     <mat-header-cell *matHeaderCellDef>Actions</mat-header-cell>
     <mat-cell *matCellDef="let customerListElement">
       <mat-toolbar-row>
+        <button mat-icon-button matTooltip="Edit" class="mat-primary" (click)="onEditButtonClicked(customerListElement)">
+          <mat-icon>edit</mat-icon>
+        </button>
         <button mat-icon-button matTooltip="Delete" class="mat-primary" (click)="onDeleteButtonClicked(customerListElement)">
           <mat-icon>delete</mat-icon>
         </button>

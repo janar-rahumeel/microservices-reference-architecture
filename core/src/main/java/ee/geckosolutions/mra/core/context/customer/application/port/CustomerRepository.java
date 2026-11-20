@@ -22,12 +22,13 @@ import java.util.UUID;
 
 import ee.geckosolutions.mra.core.context.customer.domain.model.Customer;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 public interface CustomerRepository {
 
-    Page<Customer> findBy(String partialName, Long partialCode, Pageable pageable);
+    Page<Customer> findBy(@Nullable String partialName, @Nullable Long partialCode, Pageable pageable);
 
     Optional<Customer> findById(UUID id);
 
@@ -35,6 +36,14 @@ public interface CustomerRepository {
 
     boolean legalEntityExistsByRegistrationCode(String registrationCode);
 
+    boolean personExistsByPersonalIdentificationCodeAndIdNot(String personalIdentificationCode, UUID id);
+
+    boolean legalEntityExistsByRegistrationCodeAndIdNot(String registrationCode, UUID id);
+
     Customer create(Customer customer);
+
+    Customer update(Customer customer);
+
+    void delete(UUID id);
 
 }

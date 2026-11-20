@@ -3,7 +3,7 @@ import { MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dial
 import { ComponentType } from '@angular/cdk/overlay';
 import { Observable } from 'rxjs';
 import { OnSuccessfulSubmit } from '@shared/models/submit-result.model';
-import { EditEntityComponent } from '@shared/edit-entity/abstract-edit-entity.directive';
+import { EditEntityComponent } from '@shared/edit-entity/abstract-edit-entity.form';
 import { EditEntityDialogData, EditItemDialogComponent } from '@shared/edit-entity/edit-item-dialog/edit-item-dialog.component';
 import { ConfirmationDialogComponent } from './confirmation-dialog/confirmation-dialog.component';
 

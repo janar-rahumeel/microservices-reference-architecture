@@ -20,27 +20,22 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class NewPersonCustomerV2 extends AbstractNewCustomerV2 {
+public class LegalEntityCustomerV2Request extends AbstractCustomerV2Request {
 
     @NotBlank
-    private final String firstName;
+    private final String name;
 
     @NotBlank
-    private final String lastName;
-
-    @NotBlank
-    private final String personalIdentificationCode;
+    private final String registrationCode;
 
     @Builder
     @JsonCreator
-    public NewPersonCustomerV2(
-            @JsonProperty("firstName") String firstName,
-            @JsonProperty("lastName") String lastName,
-            @JsonProperty("personalIdentificationCode") String personalIdentificationCode) {
+    public LegalEntityCustomerV2Request(
+            @JsonProperty("name") String name,
+            @JsonProperty("registrationCode") String registrationCode) {
         super();
-        this.firstName = firstName;
-        this.lastName = lastName;
-        this.personalIdentificationCode = personalIdentificationCode;
+        this.name = name;
+        this.registrationCode = registrationCode;
     }
 
 }

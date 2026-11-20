@@ -34,11 +34,18 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Audited;
 
 @Table(name = "customer")
 @Getter
 @Setter
 @Entity
+@Audited
+@Audited.Table(
+        name = "customer_audit",
+        changesetIdColumn = "revision_id",
+        modificationTypeColumn = "revision_type",
+        invalidatingChangesetIdColumn = "revision_end_id")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class CustomerEntity extends AbstractEntity<UUID> {
 

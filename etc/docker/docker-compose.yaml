@@ -338,7 +338,6 @@ services:
       FLEET_URL: https://fleet.mra.local:8220
       FLEET_CA: "/certs/root_ca.crt"
     volumes:
-      - ../../target/logs:/logs:ro
       - ../../etc/certificate:/certs:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro

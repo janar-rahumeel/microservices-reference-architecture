@@ -1,12 +1,14 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable, Injector } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, Subject } from 'rxjs';
 import { ValidationErrors } from '@angular/forms';
 import { ApiError } from '@core/models/api-error.model';
-import { translateErrorCode } from '@core/error/error-messages';
+import { TranslateService } from '@ngx-translate/core';
 
 @Injectable({ providedIn: 'root' })
 export class ErrorService {
+  // Resolved lazily: TranslateService -> HttpClient -> errorInterceptor -> ErrorService would otherwise be circular.
+  private readonly injector: Injector = inject(Injector);
   private readonly globalErrorsSubject: Subject<ApiError> = new Subject<ApiError>();
   private readonly entityFieldValidationErrorsSubject: Subject<ValidationErrors> = new Subject<ValidationErrors>();
 
@@ -49,11 +51,19 @@ export class ErrorService {
     const error: ApiError | undefined = httpErrorResponse.error as ApiError | undefined;
     const validationErrors: ValidationErrors = {};
     for (const fieldError of error?.fieldErrors ?? []) {
-      validationErrors[fieldError.field] = translateErrorCode(fieldError.code, fieldError.parameters);
+      validationErrors[fieldError.field] = this.translateErrorCode(fieldError.code, fieldError.parameters);
     }
     if (Object.keys(validationErrors).length === 0) {
-      validationErrors['general'] = translateErrorCode(error?.errorCode ?? '', undefined, error?.message ?? 'Unprocessable request');
+      validationErrors['general'] = this.translateErrorCode(error?.errorCode ?? '', undefined, error?.message ?? 'Unprocessable request');
     }
     this.entityFieldValidationErrorsSubject.next(validationErrors);
+  }
+
+  private translateErrorCode(code: string, parameters?: Record<string, unknown>, fallback?: string): string {
+    if (!code) {
+      return fallback ?? code;
+    }
+    const translated: string = this.injector.get(TranslateService).instant(code, parameters) as string;
+    return translated === code ? (fallback ?? code) : translated;
   }
 }

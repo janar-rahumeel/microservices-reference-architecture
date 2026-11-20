@@ -30,4 +30,8 @@ public interface CustomerJpaRepository extends JpaRepository<CustomerEntity, UUI
 
     boolean existsByRegistrationCode(String registrationCode);
 
+    boolean existsByPersonalIdentificationCodeAndIdNot(String personalIdentificationCode, UUID id);
+
+    boolean existsByRegistrationCodeAndIdNot(String registrationCode, UUID id);
+
 }

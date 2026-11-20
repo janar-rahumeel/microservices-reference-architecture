@@ -1,0 +1,46 @@
+{
+  "validation": {
+    "not-null": "This field is required",
+    "not-blank": "This field is required",
+    "not-empty": "At least one value is required",
+    "too-short": "Must be at least {{min}} characters long",
+    "too-long": "Must be at most {{max}} characters long",
+    "exact-digits": "Must consist of exactly {{length}} digits",
+    "type-immutable": "The type cannot be changed",
+    "country-code": "Must be a valid ISO 2-letter country code"
+  },
+  "general": {
+    "technical": {
+      "field-validation": "Some fields are invalid",
+      "entity-not-found": "The requested item was not found",
+      "service-unavailable": "Service is temporarily unavailable",
+      "error": "An unexpected error occurred"
+    },
+    "business": {
+      "duplicate-entity": "This item already exists",
+      "invariant-violation": "The request violates a business rule",
+      "rule-violation": "The request violates a business rule"
+    }
+  },
+  "customer": {
+    "business": {
+      "duplicate-entity": "A customer with these details already exists"
+    },
+    "technical": {
+      "entity-not-found": "Customer not found"
+    }
+  },
+  "customer-address": {
+    "business": {
+      "duplicate-entity": "An address of this type already exists for the customer"
+    },
+    "technical": {
+      "entity-not-found": "Customer address not found"
+    }
+  },
+  "user": {
+    "technical": {
+      "entity-not-found": "User not found"
+    }
+  }
+}

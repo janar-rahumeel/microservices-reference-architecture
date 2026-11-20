@@ -15,7 +15,7 @@ package ee.geckosolutions.mra.common.context.customer.adapter.out.api;
 import java.util.UUID;
 
 import ee.geckosolutions.mra.common.contract.customer.web.dto.AbstractCustomerV2;
-import ee.geckosolutions.mra.common.contract.customer.web.dto.AbstractNewCustomerV2;
+import ee.geckosolutions.mra.common.contract.customer.web.dto.AbstractCustomerV2Request;
 
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +32,6 @@ public interface InternalCustomerV2Client {
     ResponseEntity<AbstractCustomerV2> get(@PathVariable UUID id);
 
     @PostExchange(url = "/", contentType = MediaType.APPLICATION_JSON_VALUE, accept = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<AbstractCustomerV2> insert(@RequestBody AbstractNewCustomerV2 newCustomerV2);
+    ResponseEntity<AbstractCustomerV2> insert(@RequestBody AbstractCustomerV2Request customerV2Request);
 
 }

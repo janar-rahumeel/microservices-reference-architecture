@@ -36,7 +36,7 @@ public class CommonEnvironmentPostProcessor implements EnvironmentPostProcessor 
         defaultProperties.put("spring.threads.virtual.enabled", true);
         defaultProperties.put("logging.structured.format.console", "ecs");
         defaultProperties.put("logging.structured.json.exclude", "tags");
-        defaultProperties.put("logging.structured.json.context.include", false);
+        // defaultProperties.put("logging.structured.json.context.include", false); TODO
 
         if (managementDefaultsEnabled(configurableEnvironment)) {
             defaultProperties.putAll(managementDefaultProperties());
