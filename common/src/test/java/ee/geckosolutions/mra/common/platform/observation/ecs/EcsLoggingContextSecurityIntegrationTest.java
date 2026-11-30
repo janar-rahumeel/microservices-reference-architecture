@@ -15,10 +15,12 @@ package ee.geckosolutions.mra.common.platform.observation.ecs;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.function.Predicate;
 import javax.crypto.SecretKey;
 
 import ee.geckosolutions.mra.common.test.TestJwtUtil;
@@ -45,6 +47,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.http.HttpEntity;
@@ -65,6 +68,9 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(OutputCaptureExtension.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -73,15 +79,18 @@ class EcsLoggingContextSecurityIntegrationTest {
 
     private static final String TEST_LOGGING_PROPERTIES = "testLoggingProperties";
     private static final String SUBJECT = "04f47c28-9097-455e-806c-1ebc6a6295ed";
-    private static final String USER_ID_JSON = "\"id\":\"" + SUBJECT + "\"";
-    private static final String USER_NAME_JSON = "\"name\":\"test\"";
-    private static final String USER_ROLES_JSON = "\"roles\":[\"USER\"]";
+    private static final String USERNAME = "test";
+    private static final String SYNC_PATH = "/api/v1/sync";
+    private static final String ASYNC_PATH = "/api/v1/async";
 
     @Autowired
     private ConfigurableEnvironment configurableEnvironment;
 
     @Autowired
     private TestRestTemplate testRestTemplate;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @BeforeEach
     void beforeEach() {
@@ -112,38 +121,105 @@ class EcsLoggingContextSecurityIntegrationTest {
     }
 
     @Test
-    void shouldLogAuthenticatedUserOnRequestAsyncAndLogbookLogs(CapturedOutput capturedOutput) {
+    void shouldLogAuthenticatedUserAndTracingContextOnSyncAndAsyncRequests(CapturedOutput capturedOutput) {
         // given
         HttpHeaders httpHeaders = new HttpHeaders();
         httpHeaders.setBearerAuth(TestJwtUtil.getToken());
         HttpEntity<String> httpEntity = new HttpEntity<>(httpHeaders);
 
         // when
-        ResponseEntity<String> syncResponse = testRestTemplate
-                .exchange("/api/v1/sync", HttpMethod.GET, httpEntity, String.class);
-        ResponseEntity<String> asyncResponse = testRestTemplate
-                .exchange("/api/v1/async", HttpMethod.GET, httpEntity, String.class);
+        ResponseEntity<String> syncResponse = testRestTemplate.exchange(SYNC_PATH, HttpMethod.GET, httpEntity, String.class);
+        ResponseEntity<String> asyncResponse = testRestTemplate.exchange(ASYNC_PATH, HttpMethod.GET, httpEntity, String.class);
 
         // then
         assertThat(syncResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(syncResponse.getBody()).isEqualTo("ok");
         assertThat(asyncResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(asyncResponse.getBody()).isEqualTo("ok");
 
-        await().untilAsserted(() -> {
-            assertThat(logLinesContaining(capturedOutput, "controller sync")).isNotEmpty()
-                    .allSatisfy(line -> assertThat(line).contains(USER_ID_JSON, USER_NAME_JSON, USER_ROLES_JSON));
-            assertThat(logLinesContaining(capturedOutput, "controller async")).isNotEmpty()
-                    .allSatisfy(line -> assertThat(line).contains(USER_ID_JSON, USER_NAME_JSON, USER_ROLES_JSON));
-            assertThat(logLinesContaining(capturedOutput, "Request to http://localhost")).hasSize(2)
-                    .allSatisfy(line -> assertThat(line).contains(USER_ID_JSON, USER_NAME_JSON, USER_ROLES_JSON));
-            assertThat(logLinesContaining(capturedOutput, "Response status code: 200")).hasSize(2)
-                    .allSatisfy(line -> assertThat(line).contains(USER_ID_JSON, USER_NAME_JSON, USER_ROLES_JSON));
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+            List<JsonNode> logs = parseJsonLogs(capturedOutput);
+            assertRequestLogging(logs, SYNC_PATH, "controller sync");
+            assertRequestLogging(logs, ASYNC_PATH, "controller async");
         });
     }
 
-    private static List<String> logLinesContaining(CapturedOutput capturedOutput, String text) {
-        return capturedOutput.getAll().lines().filter(line -> line.contains(text)).toList();
+    private List<JsonNode> parseJsonLogs(CapturedOutput capturedOutput) {
+        return capturedOutput.getAll().lines().filter(line -> line.startsWith("{")).map(this::parseJson).toList();
     }
 
+    private JsonNode parseJson(String logLine) {
+        try {
+            return objectMapper.readTree(logLine);
+        } catch (JacksonException e) {
+            throw new AssertionError("Invalid JSON log output: " + logLine, e);
+        }
+    }
+
+    private void assertRequestLogging(List<JsonNode> logs, String path, String controllerMessage) {
+        JsonNode requestLog = findSingleLogByLog(logs, log -> isRequestLogForPath(log, path));
+        assertEcsStructure(requestLog);
+
+        String traceId = requestLog.path("trace").path("id").asString();
+        JsonNode controllerLog = findSingleLog(
+                logs.stream().filter(log -> log.path("trace").path("id").asString().equals(traceId)).toList(),
+                message -> message.equals(controllerMessage));
+        assertEcsStructure(controllerLog);
+
+        JsonNode responseLog = findSingleLogByLog(logs, log -> isResponseLogForTrace(log, traceId));
+        assertEcsStructure(responseLog);
+        assertThat(responseLog.path("http").path("response").path("status_code").asInt()).isEqualTo(200);
+
+        JsonNode responseSpan = assertNestedId(responseLog, "span");
+        JsonNode controllerSpan = assertNestedId(controllerLog, "span");
+        assertThat(responseSpan.path("id").asString()).isEqualTo(controllerSpan.path("id").asString());
+    }
+
+    private boolean isRequestLogForPath(JsonNode log, String path) {
+        return log.path("event").path("action").asString().equals("http-request")
+                && log.path("url").path("path").asString().equals(path);
+    }
+
+    private boolean isResponseLogForTrace(JsonNode log, String traceId) {
+        return log.path("event").path("action").asString().equals("http-response")
+                && log.path("trace").path("id").asString().equals(traceId);
+    }
+
+    private void assertEcsStructure(JsonNode log) {
+        assertThat(log.isObject()).isTrue();
+        assertThat(log.has("traceId")).isFalse();
+        assertThat(log.has("spanId")).isFalse();
+        assertNestedId(log, "trace");
+        assertNestedId(log, "span");
+        assertThat(log.path("user").path("id").asString()).isEqualTo(SUBJECT);
+        assertThat(log.path("user").path("name").asString()).isEqualTo(USERNAME);
+        assertThat(log.path("user").path("roles").isArray()).isTrue();
+        assertThat(log.path("user").path("roles").valueStream().map(JsonNode::asString).toList()).containsExactly("USER");
+    }
+
+    private JsonNode assertNestedId(JsonNode log, String objectName) {
+        JsonNode object = log.path(objectName);
+        assertThat(object.isObject()).as("Expected '%s' to be a JSON object", objectName).isTrue();
+        assertThat(object.path("id").isString()).as("Expected '%s.id' to be a string", objectName).isTrue();
+        assertThat(object.path("id").asString()).as("Expected '%s.id' to be non-empty", objectName).isNotBlank();
+        return object;
+    }
+
+    private JsonNode findSingleLog(List<JsonNode> logs, Predicate<String> messagePredicate) {
+        List<JsonNode> matchingLogs = logs.stream()
+                .filter(log -> messagePredicate.test(log.path("message").asString("")))
+                .toList();
+        assertThat(matchingLogs).as("Expected exactly one matching log").hasSize(1);
+        return matchingLogs.getFirst();
+    }
+
+    private JsonNode findSingleLogByLog(List<JsonNode> logs, Predicate<JsonNode> logPredicate) {
+        List<JsonNode> matchingLogs = logs.stream().filter(logPredicate).toList();
+        assertThat(matchingLogs).as("Expected exactly one matching log").hasSize(1);
+        return matchingLogs.getFirst();
+    }
+
+    @Configuration(proxyBeanMethods = false)
     @SpringBootConfiguration
     @EnableAutoConfiguration(
             exclude = { DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class, RabbitAutoConfiguration.class })
@@ -185,14 +261,14 @@ class EcsLoggingContextSecurityIntegrationTest {
     @RestController
     static class TestController {
 
-        @GetMapping("/api/v1/sync")
-        public String sync() {
+        @GetMapping(SYNC_PATH)
+        String sync() {
             log.info("controller sync");
             return "ok";
         }
 
-        @GetMapping("/api/v1/async")
-        public Callable<String> async() {
+        @GetMapping(ASYNC_PATH)
+        Callable<String> async() {
             return () -> {
                 log.info("controller async");
                 return "ok";
