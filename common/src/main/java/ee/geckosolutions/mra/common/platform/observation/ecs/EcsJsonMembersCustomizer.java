@@ -12,65 +12,53 @@
  */
 package ee.geckosolutions.mra.common.platform.observation.ecs;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.Arrays;
 import java.util.Set;
 
-import org.slf4j.MDC;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import org.apache.commons.lang3.StringUtils;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.json.JsonWriter;
 import org.springframework.boot.logging.structured.StructuredLoggingJsonMembersCustomizer;
 
 public class EcsJsonMembersCustomizer implements StructuredLoggingJsonMembersCustomizer<Object> {
 
-    static final String ECS_PREFIX = "ecs:";
     static final String MULTI_VALUE_SEPARATOR = ",";
 
     private static final Set<String> MULTI_VALUED_FIELDS = Set.of("user.roles");
 
+    private static final String TRACE_ID = "traceId";
+    private static final String SPAN_ID = "spanId";
+
     @Override
     public void customize(JsonWriter.Members<Object> members) {
-        members.add().usingPairs((ignored, pairs) -> {
-            Map<String, Object> fields = new LinkedHashMap<>();
-            Map<String, String> mdc = MDC.getCopyOfContextMap();
+        members.add("trace")
+                .when(event -> getMdcValue(event, TRACE_ID) != null)
+                .usingMembers(trace -> trace.add("id", event -> getMdcValue(event, TRACE_ID)));
+        members.add("span")
+                .when(event -> getMdcValue(event, SPAN_ID) != null)
+                .usingMembers(span -> span.add("id", event -> getMdcValue(event, SPAN_ID)));
+        members.applyingValueProcessor((path, value) -> {
 
-            if (mdc == null) {
-                return;
+            if (MULTI_VALUED_FIELDS.contains(path.toUnescapedString()) && value instanceof String stringValue) {
+                return Arrays.stream(stringValue.split(MULTI_VALUE_SEPARATOR, -1))
+                        .map(String::trim)
+                        .filter(role -> !role.isEmpty())
+                        .toList();
             }
 
-            mdc.forEach((key, value) -> {
-                if (value == null) {
-                    return;
-                }
-
-                String field = switch (key) {
-                case "traceId" -> "trace.id";
-                case "spanId" -> "span.id";
-                default -> key.startsWith(ECS_PREFIX) ? key.substring(ECS_PREFIX.length()) : null;
-                };
-
-                if (field != null) {
-                    Object fieldValue = MULTI_VALUED_FIELDS.contains(field)
-                            ? List.of(value.split(MULTI_VALUE_SEPARATOR))
-                            : value;
-                    putNested(fields, field, fieldValue);
-                }
-            });
-
-            fields.forEach(pairs);
+            return value;
         });
     }
 
-    @SuppressWarnings("unchecked")
-    private static void putNested(Map<String, Object> target, String path, Object value) {
-        String[] segments = path.split("\\.");
-        Map<String, Object> current = target;
+    private static @Nullable String getMdcValue(Object event, String key) {
+        String value = ((ILoggingEvent) event).getMDCPropertyMap().get(key);
 
-        for (int i = 0; i < segments.length - 1; i++) {
-            current = (Map<String, Object>) current.computeIfAbsent(segments[i], ignored -> new LinkedHashMap<>());
+        if (StringUtils.isBlank(value)) {
+            return null;
         }
 
-        current.put(segments[segments.length - 1], value);
+        return value;
     }
 
 }

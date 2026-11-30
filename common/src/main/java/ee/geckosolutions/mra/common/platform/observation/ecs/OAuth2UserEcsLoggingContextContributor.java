@@ -24,9 +24,9 @@ import org.springframework.security.oauth2.server.resource.authentication.Abstra
 
 public class OAuth2UserEcsLoggingContextContributor implements EcsLoggingContextContributor {
 
-    private static final String USER_ID = EcsJsonMembersCustomizer.ECS_PREFIX + "user.id";
-    private static final String USER_NAME = EcsJsonMembersCustomizer.ECS_PREFIX + "user.name";
-    private static final String USER_ROLES = EcsJsonMembersCustomizer.ECS_PREFIX + "user.roles";
+    private static final String USER_ID = "user.id";
+    private static final String USER_NAME = "user.name";
+    private static final String USER_ROLES = "user.roles";
     private static final String ROLE_PREFIX = "ROLE_";
 
     @Override
