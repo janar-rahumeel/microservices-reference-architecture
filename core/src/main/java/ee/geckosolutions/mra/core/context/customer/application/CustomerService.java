@@ -70,7 +70,7 @@ public class CustomerService {
     public Customer updatePersonCustomer(UUID id, String firstName, String lastName, String personalIdentificationCode) {
         Customer customer = getById(id);
         Invariants.check().that(customer instanceof PersonCustomer, "type", "validation.type-immutable").throwIfViolated();
-        PersonCustomer personCustomer = new PersonCustomer(id, firstName, lastName, personalIdentificationCode);
+        PersonCustomer personCustomer = ((PersonCustomer) customer).update(firstName, lastName, personalIdentificationCode);
 
         if (customerRepository
                 .personExistsByPersonalIdentificationCodeAndIdNot(personCustomer.getPersonalIdentificationCode(), id)) {
@@ -79,7 +79,9 @@ public class CustomerService {
                             + personCustomer.getPersonalIdentificationCode());
         }
 
-        return customerRepository.update(personCustomer);
+        Customer persistedCustomer = customerRepository.update(personCustomer);
+        personCustomer.drainDomainEvents().forEach(applicationEventPublisher::publishEvent);
+        return persistedCustomer;
     }
 
     @Transactional
@@ -100,14 +102,16 @@ public class CustomerService {
     public Customer updateLegalEntityCustomer(UUID id, String name, String registrationCode) {
         Customer customer = getById(id);
         Invariants.check().that(customer instanceof LegalEntityCustomer, "type", "validation.type-immutable").throwIfViolated();
-        LegalEntityCustomer legalEntityCustomer = new LegalEntityCustomer(id, name, registrationCode);
+        LegalEntityCustomer legalEntityCustomer = ((LegalEntityCustomer) customer).update(name, registrationCode);
 
         if (customerRepository.legalEntityExistsByRegistrationCodeAndIdNot(legalEntityCustomer.getRegistrationCode(), id)) {
             throw new DuplicateCustomerException(
                     "Legal entity with registration code already exists: " + legalEntityCustomer.getRegistrationCode());
         }
 
-        return customerRepository.update(legalEntityCustomer);
+        Customer persistedCustomer = customerRepository.update(legalEntityCustomer);
+        legalEntityCustomer.drainDomainEvents().forEach(applicationEventPublisher::publishEvent);
+        return persistedCustomer;
     }
 
     @Transactional

@@ -1,0 +1,5 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/changes/MRA-21-create-feature-table.sql
+  - include:
+      file: db/changelog/changes/MRA-21-create-spring-session-tables.sql

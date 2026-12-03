@@ -19,6 +19,7 @@ package ee.geckosolutions.mra.core.context.customer.application.event;
 
 import ee.geckosolutions.mra.core.context.customer.application.port.CustomerEventPublisher;
 import ee.geckosolutions.mra.core.context.customer.domain.event.CustomerCreatedEvent;
+import ee.geckosolutions.mra.core.context.customer.domain.event.CustomerUpdatedEvent;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -33,6 +34,11 @@ public class CustomerEventHandler {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void on(CustomerCreatedEvent event) {
+        customerEventPublisher.publish(event);
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void on(CustomerUpdatedEvent event) {
         customerEventPublisher.publish(event);
     }
 

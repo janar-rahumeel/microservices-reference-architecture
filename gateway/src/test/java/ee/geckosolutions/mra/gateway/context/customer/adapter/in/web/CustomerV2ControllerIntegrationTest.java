@@ -39,6 +39,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
+import ee.geckosolutions.mra.common.context.access.application.AuthenticationService;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.AddressTypeV2;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerAddressV2;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerAddressV2Request;
@@ -53,9 +54,10 @@ import ee.geckosolutions.mra.common.contract.customer.web.dto.PersonCustomerV2Re
 import ee.geckosolutions.mra.common.platform.web.ResourceHeaders;
 import ee.geckosolutions.mra.common.platform.web.dto.ErrorResponseV2;
 import ee.geckosolutions.mra.common.test.TestJwtUtil;
-import ee.geckosolutions.mra.gateway.security.config.SecurityConfiguration;
+import ee.geckosolutions.mra.gateway.config.ApplicationFeature;
 import ee.geckosolutions.mra.gateway.test.AbstractWebIntegrationTest;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -67,6 +69,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.TestPropertySource;
+import org.togglz.core.activation.UsernameActivationStrategy;
+import org.togglz.core.manager.FeatureManager;
+import org.togglz.core.repository.FeatureState;
 import tools.jackson.databind.JsonNode;
 
 @TestPropertySource(properties = "application.api.customer.search.concurrency-limit=1")
@@ -75,10 +80,18 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
     @Autowired
     private CacheManager cacheManager;
 
+    @Autowired
+    private FeatureManager featureManager;
+
     @BeforeEach
     void beforeEach() {
-        Objects.requireNonNull(cacheManager.getCache(SecurityConfiguration.USER_CACHE_NAME), "User details cache must exist")
+        Objects.requireNonNull(cacheManager.getCache(AuthenticationService.USER_CACHE_NAME), "User details cache must exist")
                 .clear();
+    }
+
+    @AfterEach
+    void afterEach() {
+        featureManager.setFeatureState(new FeatureState(ApplicationFeature.CUSTOMER_ADDRESS_DELETION, false));
     }
 
     @Test
@@ -663,9 +676,63 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     @Test
-    void testThatDeleteCustomerAddressV2IsSuccessful() {
+    void testThatDeleteCustomerAddressV2ReturnsServiceUnavailableWhenFeatureIsDisabledByDefault() {
         // given
         String customerId = UUID.randomUUID().toString();
+        mockAuthenticatedUser();
+
+        // when
+        ResponseEntity<ErrorResponseV2> responseEntity = testRestTemplate.exchange(
+                "/api/v2/customers/" + customerId + "/addresses/contact",
+                HttpMethod.DELETE,
+                authenticatedHttpEntity(null),
+                ErrorResponseV2.class);
+
+        // then
+        assertFeatureDisabledResponse(responseEntity);
+        coreServiceMockRestServiceServer.verify();
+    }
+
+    @Test
+    void testThatDeleteCustomerAddressV2ReturnsServiceUnavailableWhenFeatureIsEnabledForOtherUsersOnly() {
+        // given
+        String customerId = UUID.randomUUID().toString();
+        enableCustomerAddressDeletionForUsers("someone-else");
+        mockAuthenticatedUser();
+
+        // when
+        ResponseEntity<ErrorResponseV2> responseEntity = testRestTemplate.exchange(
+                "/api/v2/customers/" + customerId + "/addresses/contact",
+                HttpMethod.DELETE,
+                authenticatedHttpEntity(null),
+                ErrorResponseV2.class);
+
+        // then
+        assertFeatureDisabledResponse(responseEntity);
+        coreServiceMockRestServiceServer.verify();
+    }
+
+    private void enableCustomerAddressDeletionForUsers(String users) {
+        featureManager.setFeatureState(
+                new FeatureState(ApplicationFeature.CUSTOMER_ADDRESS_DELETION, true)
+                        .setStrategyId(UsernameActivationStrategy.ID)
+                        .setParameter(UsernameActivationStrategy.PARAM_USERS, users));
+    }
+
+    private static void assertFeatureDisabledResponse(ResponseEntity<ErrorResponseV2> responseEntity) {
+        assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        ErrorResponseV2 errorResponseV2 = responseEntity.getBody();
+        assertThat(errorResponseV2).isNotNull();
+        assertThat(errorResponseV2.id()).isNotNull();
+        assertThat(errorResponseV2.errorCode()).isEqualTo("general.technical.feature-disabled");
+        assertThat(errorResponseV2.message()).isEqualTo("This functionality is not currently enabled");
+    }
+
+    @Test
+    void testThatDeleteCustomerAddressV2IsSuccessfulWhenFeatureIsEnabledForCurrentUser() {
+        // given
+        String customerId = UUID.randomUUID().toString();
+        enableCustomerAddressDeletionForUsers("alice, test");
 
         coreServiceMockRestServiceServer.expect(
                 requestTo(URI.create("http://core.test/internal/api/v2/customers/" + customerId + "/addresses/contact")))

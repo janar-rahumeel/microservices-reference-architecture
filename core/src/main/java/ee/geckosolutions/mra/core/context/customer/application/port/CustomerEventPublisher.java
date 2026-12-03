@@ -18,9 +18,12 @@
 package ee.geckosolutions.mra.core.context.customer.application.port;
 
 import ee.geckosolutions.mra.core.context.customer.domain.event.CustomerCreatedEvent;
+import ee.geckosolutions.mra.core.context.customer.domain.event.CustomerUpdatedEvent;
 
 public interface CustomerEventPublisher {
 
     void publish(CustomerCreatedEvent customerCreatedEvent);
+
+    void publish(CustomerUpdatedEvent customerUpdatedEvent);
 
 }

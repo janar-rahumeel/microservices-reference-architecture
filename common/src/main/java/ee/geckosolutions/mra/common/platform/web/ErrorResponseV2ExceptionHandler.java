@@ -66,6 +66,7 @@ public class ErrorResponseV2ExceptionHandler extends ResponseEntityExceptionHand
         return switch (applicationExceptionType) {
         case ENTITY_NOT_FOUND -> HttpStatus.NOT_FOUND;
         case DEPENDENCY_FAILURE -> HttpStatus.BAD_GATEWAY;
+        case FEATURE_DISABLED -> HttpStatus.SERVICE_UNAVAILABLE;
         };
     }
 
@@ -136,6 +137,48 @@ public class ErrorResponseV2ExceptionHandler extends ResponseEntityExceptionHand
                 HttpHeaders.EMPTY,
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 webRequest);
+    }
+
+    @Override
+    protected @Nullable ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException exception,
+            HttpHeaders httpHeaders,
+            HttpStatusCode httpStatusCode,
+            WebRequest webRequest) {
+        return handleFieldValidationException(
+                exception,
+                FieldErrorV2Mapper.map(exception),
+                httpHeaders,
+                httpStatusCode,
+                webRequest);
+    }
+
+    @Override
+    protected @Nullable ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException exception,
+            HttpHeaders httpHeaders,
+            HttpStatusCode httpStatusCode,
+            WebRequest webRequest) {
+        return handleFieldValidationException(
+                exception,
+                FieldErrorV2Mapper.map(exception),
+                httpHeaders,
+                httpStatusCode,
+                webRequest);
+    }
+
+    private @Nullable ResponseEntity<Object> handleFieldValidationException(
+            Exception exception,
+            List<FieldErrorV2> fieldErrors,
+            HttpHeaders httpHeaders,
+            HttpStatusCode httpStatusCode,
+            WebRequest webRequest) {
+        ErrorResponseV2 errorResponseV2Body = new ErrorResponseV2(
+                UUID.randomUUID(),
+                FIELD_VALIDATION_ERROR_CODE,
+                "Request validation failed",
+                fieldErrors);
+        return handleExceptionInternal(exception, errorResponseV2Body, httpHeaders, httpStatusCode, webRequest);
     }
 
     @Override

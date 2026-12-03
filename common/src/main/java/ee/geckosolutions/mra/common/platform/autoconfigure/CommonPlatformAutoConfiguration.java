@@ -15,6 +15,7 @@ package ee.geckosolutions.mra.common.platform.autoconfigure;
 import java.util.Map;
 
 import ee.geckosolutions.mra.common.contract.customer.messaging.dto.CustomerCreatedEventV1;
+import ee.geckosolutions.mra.common.contract.customer.messaging.dto.CustomerUpdatedEventV1;
 import ee.geckosolutions.mra.common.platform.config.PlatformProperties;
 import ee.geckosolutions.mra.common.platform.observation.CommonObservationAspect;
 import ee.geckosolutions.mra.common.platform.observation.ecs.EcsLoggingDomainEventListener;
@@ -104,7 +105,12 @@ public class CommonPlatformAutoConfiguration {
         JacksonJsonMessageConverter jacksonJsonMessageConverter(JsonMapper jsonMapper) {
             JacksonJsonMessageConverter jacksonJsonMessageConverter = new JacksonJsonMessageConverter(jsonMapper);
             DefaultJacksonJavaTypeMapper defaultJacksonJavaTypeMapper = new DefaultJacksonJavaTypeMapper();
-            defaultJacksonJavaTypeMapper.setIdClassMapping(Map.of("CUSTOMER_CREATED_EVENT_V1", CustomerCreatedEventV1.class));
+            defaultJacksonJavaTypeMapper.setIdClassMapping(
+                    Map.of(
+                            "CUSTOMER_CREATED_EVENT_V1",
+                            CustomerCreatedEventV1.class,
+                            "CUSTOMER_UPDATED_EVENT_V1",
+                            CustomerUpdatedEventV1.class));
             jacksonJsonMessageConverter.setJavaTypeMapper(defaultJacksonJavaTypeMapper);
             return jacksonJsonMessageConverter;
         }

@@ -29,11 +29,11 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+import ee.geckosolutions.mra.common.context.access.application.AuthenticationService;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerTypeV1;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerV1;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.NewCustomerV1;
 import ee.geckosolutions.mra.common.test.TestJwtUtil;
-import ee.geckosolutions.mra.gateway.security.config.SecurityConfiguration;
 import ee.geckosolutions.mra.gateway.test.AbstractWebIntegrationTest;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -55,7 +55,7 @@ class CustomerV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
 
     @BeforeEach
     void beforeEach() {
-        Objects.requireNonNull(cacheManager.getCache(SecurityConfiguration.USER_CACHE_NAME), "User details cache must exist")
+        Objects.requireNonNull(cacheManager.getCache(AuthenticationService.USER_CACHE_NAME), "User details cache must exist")
                 .clear();
     }
 

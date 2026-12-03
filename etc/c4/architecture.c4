@@ -6,6 +6,11 @@ specification {
       color indigo
     }
   }
+  element actor {
+    style {
+      shape person
+    }
+  }
   element service
   element database {
     style {
@@ -41,6 +46,10 @@ model {
       description "External integrator application"
     }
 
+    actor administrator "Administrator" {
+      description "Manages feature flags in the Togglz console"
+    }
+
     service gateway "API Gateway" {
       description "External API entry point"
       icon tech:spring
@@ -56,6 +65,11 @@ model {
       icon tech:spring
     }
 
+    service feature "Feature Service" {
+      description "Feature flag server with Togglz console"
+      icon tech:spring
+    }
+
     service phantomOneToN "Additional Services" {
       #phantom
 
@@ -63,19 +77,32 @@ model {
       icon tech:spring
     }
 
-    ui -> gateway "HTTPS"
-
-    integrator -> gateway "HTTPS"
-
-    gateway -> core "HTTP"
-    gateway -> phantomOneToN "HTTP"
+    gateway -> core "HTTP (customers, user authorities)"
+    gateway -> phantomOneToN "HTTP (internal API)"
 
     core -> worker "AMQP (async)"
+
+    gateway -> feature "HTTP (feature flag registration and states)"
+    core -> feature "HTTP (feature flag registration and states)"
+    feature -> core "HTTP (user authorities)"
   }
 
 
   system platform "Operational Platform" {
     description "Shared infrastructure services used by MRA"
+
+    //
+    // Edge
+    //
+
+    system edge "Edge Platform" {
+
+      service traefik "Traefik" {
+        description "Reverse proxy terminating TLS and routing external traffic by host name"
+        icon tech:traefik-proxy
+      }
+    }
+
 
     //
     // Identity
@@ -136,6 +163,11 @@ model {
 
       database coreDatabase "Core Service PostgreSQL" {
         description "Business data storage"
+        icon tech:postgresql
+      }
+
+      database featureDatabase "Feature Service PostgreSQL" {
+        description "Feature flag states and console sessions"
         icon tech:postgresql
       }
 
@@ -202,6 +234,25 @@ model {
 
 
   //
+  // Edge
+  //
+
+  mra.ui -> platform.edge.traefik "HTTPS (public API, login)"
+
+  mra.integrator -> platform.edge.traefik "HTTPS (public API)"
+
+  mra.administrator -> platform.edge.traefik "HTTPS (Togglz console, login)"
+
+  platform.edge.traefik -> mra.ui "HTTP (static assets)"
+
+  platform.edge.traefik -> mra.gateway "HTTP (public API)"
+
+  platform.edge.traefik -> mra.feature "HTTPS (Togglz console)"
+
+  platform.edge.traefik -> platform.identity.keycloak "HTTP (login)"
+
+
+  //
   // Identity
   //
 
@@ -209,12 +260,20 @@ model {
 
   platform.identity.keycloak -> mra.gateway "Authentication tokens"
 
+  mra.feature -> platform.identity.keycloak "Authentication requests"
+
+  platform.identity.keycloak -> mra.feature "Authentication tokens"
+
+  mra.core -> platform.identity.keycloak "User provisioning (Admin API)"
+
 
   //
   // Databases
   //
 
   mra.core -> platform.database.coreDatabase "Business data"
+
+  mra.feature -> platform.database.featureDatabase "Feature flag data"
 
   mra.phantomOneToN -> platform.database.phantomOneToNDatabase "Business data"
 
@@ -242,6 +301,8 @@ model {
 
   mra.worker -> platform.observability.elasticAgent "Application logs"
 
+  mra.feature -> platform.observability.elasticAgent "Application logs"
+
   mra.phantomOneToN -> platform.observability.elasticAgent "Application logs"
 
 
@@ -254,6 +315,8 @@ model {
   mra.core -> platform.observability.prometheus "Metrics"
 
   mra.worker -> platform.observability.prometheus "Metrics"
+
+  mra.feature -> platform.observability.prometheus "Metrics"
 
   mra.phantomOneToN -> platform.observability.prometheus "Metrics"
 
@@ -268,6 +331,8 @@ model {
 
   mra.worker -> platform.observability.blackbox "Health status"
 
+  mra.feature -> platform.observability.blackbox "Health status"
+
   mra.phantomOneToN -> platform.observability.blackbox "Health status"
 
 
@@ -280,6 +345,8 @@ model {
   mra.core -> platform.observability.tempo "Traces"
 
   mra.worker -> platform.observability.tempo "Traces"
+
+  mra.feature -> platform.observability.tempo "Traces"
 
   mra.phantomOneToN -> platform.observability.tempo "Traces"
 }
@@ -306,6 +373,7 @@ views {
     title "MRA Product Architecture"
 
     include mra.*
+    include platform.edge.traefik
 
     autoLayout TopBottom
   }
@@ -314,6 +382,7 @@ views {
     title "Operational Platform"
 
     include platform.*
+    include platform.edge.*
     include platform.identity.*
     include platform.database.*
     include platform.messaging.*
@@ -333,6 +402,7 @@ views {
 
     include mra.*
     include platform.*
+    include platform.edge.*
     include platform.identity.*
     include platform.database.*
     include platform.messaging.*

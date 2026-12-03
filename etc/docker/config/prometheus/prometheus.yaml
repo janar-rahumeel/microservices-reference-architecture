@@ -21,6 +21,10 @@ scrape_configs:
         labels:
           service_name: core
       - targets:
+          - http://feature.mra.local:8081/internal/actuator/health
+        labels:
+          service_name: feature
+      - targets:
           - http://worker.mra.local:8081/internal/actuator/health
         labels:
           service_name: worker
@@ -46,6 +50,11 @@ scrape_configs:
     static_configs:
       - targets:
           - "core.mra.local:8081"
+  - job_name: "feature"
+    metrics_path: "/internal/actuator/prometheus"
+    static_configs:
+      - targets:
+          - "feature.mra.local:8081"
   - job_name: "worker"
     metrics_path: "/internal/actuator/prometheus"
     static_configs:

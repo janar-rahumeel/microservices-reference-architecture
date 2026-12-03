@@ -17,5 +17,6 @@ public enum AdapterType {
     RABBITMQ,
     JPA,
     JDBC,
-    REST_CLIENT
+    REST_CLIENT,
+    SPI // Service Provider Interface
 }

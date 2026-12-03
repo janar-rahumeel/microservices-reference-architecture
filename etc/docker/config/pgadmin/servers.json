@@ -1,0 +1,68 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "mra-db (admin)",
+      "Group": "MRA",
+      "Host": "mra-db",
+      "Port": 5432,
+      "MaintenanceDB": "postgres",
+      "Username": "mra",
+      "PassFile": "/.pgpass",
+      "SSLMode": "prefer"
+    },
+    "2": {
+      "Name": "core (application user)",
+      "Group": "MRA",
+      "Host": "mra-db",
+      "Port": 5432,
+      "MaintenanceDB": "core",
+      "Username": "core",
+      "DBRestriction": "core",
+      "PassFile": "/.pgpass",
+      "SSLMode": "prefer"
+    },
+    "3": {
+      "Name": "core (Liquibase owner)",
+      "Group": "MRA",
+      "Host": "mra-db",
+      "Port": 5432,
+      "MaintenanceDB": "core",
+      "Username": "core_liquibase",
+      "DBRestriction": "core",
+      "PassFile": "/.pgpass",
+      "SSLMode": "prefer"
+    },
+    "5": {
+      "Name": "feature (application user)",
+      "Group": "MRA",
+      "Host": "mra-db",
+      "Port": 5432,
+      "MaintenanceDB": "feature",
+      "Username": "feature",
+      "DBRestriction": "feature",
+      "PassFile": "/.pgpass",
+      "SSLMode": "prefer"
+    },
+    "6": {
+      "Name": "feature (Liquibase owner)",
+      "Group": "MRA",
+      "Host": "mra-db",
+      "Port": 5432,
+      "MaintenanceDB": "feature",
+      "Username": "feature_liquibase",
+      "DBRestriction": "feature",
+      "PassFile": "/.pgpass",
+      "SSLMode": "prefer"
+    },
+    "4": {
+      "Name": "keycloak",
+      "Group": "Identity",
+      "Host": "keycloak-db",
+      "Port": 5432,
+      "MaintenanceDB": "keycloak",
+      "Username": "keycloak",
+      "PassFile": "/.pgpass",
+      "SSLMode": "prefer"
+    }
+  }
+}

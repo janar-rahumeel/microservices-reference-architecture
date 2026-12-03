@@ -31,6 +31,12 @@ http:
         - websecure
       service: ui
       tls: {}
+    feature:
+      rule: "Host(`feature.mra.local`) && !PathPrefix(`/internal`)"
+      entryPoints:
+        - websecure
+      service: feature
+      tls: {}
 
   middlewares:
     token-path:
@@ -44,7 +50,18 @@ http:
         authResponseHeaders:
           - Authorization
 
+  serversTransports:
+    internal-tls:
+      serverName: feature.mra.local
+      rootCAs:
+        - /internal-certs/internal-server_ca.crt
+
   services:
+    feature:
+      loadBalancer:
+        serversTransport: internal-tls
+        servers:
+          - url: "https://feature.mra.local"
     keycloak:
       loadBalancer:
         servers:

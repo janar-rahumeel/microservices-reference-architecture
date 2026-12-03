@@ -28,13 +28,13 @@ import ee.geckosolutions.mra.common.contract.customer.messaging.dto.CustomerCrea
 import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerTypeV1;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerV1;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.NewCustomerV1;
+import ee.geckosolutions.mra.common.test.TestUtil;
 import ee.geckosolutions.mra.core.context.customer.application.CustomerService;
 import ee.geckosolutions.mra.core.context.customer.domain.model.Customer;
 import ee.geckosolutions.mra.core.context.customer.domain.model.LegalEntityCustomer;
 import ee.geckosolutions.mra.core.context.customer.domain.model.PersonCustomer;
 import ee.geckosolutions.mra.core.test.AbstractWebIntegrationTest;
 import ee.geckosolutions.mra.core.test.IntegrationTestConfiguration;
-import ee.geckosolutions.mra.core.test.TestUtil;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.core.Message;

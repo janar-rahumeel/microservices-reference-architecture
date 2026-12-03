@@ -24,6 +24,7 @@ import ee.geckosolutions.mra.common.platform.observation.AdapterType;
 import ee.geckosolutions.mra.common.platform.observation.BoundedContext;
 import ee.geckosolutions.mra.core.context.customer.application.port.CustomerEventPublisher;
 import ee.geckosolutions.mra.core.context.customer.domain.event.CustomerCreatedEvent;
+import ee.geckosolutions.mra.core.context.customer.domain.event.CustomerUpdatedEvent;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -42,6 +43,13 @@ public class RabbitCustomerEventPublisher implements CustomerEventPublisher {
                 CustomerRabbitContract.CUSTOMER_EXCHANGE_NAME,
                 CustomerRabbitContract.RoutingKeys.CUSTOMER_CREATED_EVENT,
                 customerEventMapper.toCustomerCreatedEventV1(customerCreatedEvent));
+    }
+
+    public void publish(CustomerUpdatedEvent customerUpdatedEvent) {
+        rabbitTemplate.convertAndSend(
+                CustomerRabbitContract.CUSTOMER_EXCHANGE_NAME,
+                CustomerRabbitContract.RoutingKeys.CUSTOMER_UPDATED_EVENT,
+                customerEventMapper.toCustomerUpdatedEventV1(customerUpdatedEvent));
     }
 
 }

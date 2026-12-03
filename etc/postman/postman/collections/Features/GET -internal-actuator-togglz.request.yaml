@@ -1,0 +1,14 @@
+$kind: http-request
+name: GET /internal/actuator/togglz
+url: "{{feature_management_base_url}}/internal/actuator/togglz"
+method: GET
+headers:
+  Accept: application/json
+auth:
+  type: basic
+  credentials:
+    username: postman
+    password: postman-secret
+settings:
+  disabledSystemHeaders: []
+order: 1000

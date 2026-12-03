@@ -16,10 +16,10 @@ import java.util.Arrays;
 import java.util.Set;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.json.JsonWriter;
 import org.springframework.boot.logging.structured.StructuredLoggingJsonMembersCustomizer;
+import org.springframework.util.StringUtils;
 
 public class EcsJsonMembersCustomizer implements StructuredLoggingJsonMembersCustomizer<Object> {
 
@@ -54,7 +54,7 @@ public class EcsJsonMembersCustomizer implements StructuredLoggingJsonMembersCus
     private static @Nullable String getMdcValue(Object event, String key) {
         String value = ((ILoggingEvent) event).getMDCPropertyMap().get(key);
 
-        if (StringUtils.isBlank(value)) {
+        if (!StringUtils.hasText(value)) {
             return null;
         }
 

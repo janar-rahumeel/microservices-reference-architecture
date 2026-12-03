@@ -41,6 +41,7 @@ The configured local domains include:
 * `https://ui.mra.local:8443` → Angular UI
 * `https://api.mra.local:8443` → API Gateway
 * `https://kc.mra.local:8443` → Keycloak
+* `https://feature.mra.local:8443` → Togglz Console
 
 ### 🔑 Identity & Authentication
 
@@ -141,6 +142,10 @@ Swagger UI: https://api.mra.local:8443/swagger-ui/index.html
 #### Core Microservice
 
 No public URL (accessible through the API Gateway)
+
+#### Feature Microservice
+
+Togglz Console: https://feature.mra.local:8443
 
 #### Worker Microservice
 
