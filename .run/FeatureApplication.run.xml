@@ -1,0 +1,13 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="FeatureApplication" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <option name="ACTIVE_PROFILES" value="local" />
+    <option name="ALTERNATIVE_JRE_PATH" value="temurin-25" />
+    <option name="ALTERNATIVE_JRE_PATH_ENABLED" value="true" />
+    <module name="microservices-reference-architecture-feature" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="ee.geckosolutions.mra.feature.FeatureApplication" />
+    <option name="WORKING_DIRECTORY" value="file://$PROJECT_DIR$/feature" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

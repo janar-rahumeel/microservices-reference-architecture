@@ -15,6 +15,7 @@ package ee.geckosolutions.mra.common.platform.exception;
 public enum ApplicationExceptionType {
 
     ENTITY_NOT_FOUND,
-    DEPENDENCY_FAILURE
+    DEPENDENCY_FAILURE,
+    FEATURE_DISABLED
 
 }

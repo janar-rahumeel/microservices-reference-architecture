@@ -19,6 +19,9 @@ package ee.geckosolutions.mra.gateway.config;
 
 import java.time.Clock;
 
+import ee.geckosolutions.mra.common.context.access.autoconfigure.UserServiceRestClientBuilder;
+import ee.geckosolutions.mra.common.platform.feature.autoconfigure.FeatureAutoConfiguration;
+import ee.geckosolutions.mra.common.platform.feature.client.FeatureServerRestClientBuilderFactory;
 import ee.geckosolutions.mra.common.platform.http.HttpClientUtil;
 import ee.geckosolutions.mra.common.platform.http.SecuredServiceProperties;
 import ee.geckosolutions.mra.gateway.adapter.in.web.DummyApiVersionResolver;
@@ -29,6 +32,7 @@ import io.swagger.v3.oas.models.PathItem;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.restclient.autoconfigure.RestClientBuilderConfigurer;
 import org.springframework.boot.restclient.autoconfigure.RestClientSsl;
@@ -65,6 +69,7 @@ public class ApplicationConfiguration {
             if (pathItem != null) {
                 deprecatedEndpoint.methods().forEach(method -> {
                     Operation operation = pathItem.readOperationsMap().get(PathItem.HttpMethod.valueOf(method.name()));
+
                     if (operation != null) {
                         operation.setDeprecated(true);
 
@@ -79,7 +84,20 @@ public class ApplicationConfiguration {
         });
     }
 
+    @Bean(FeatureAutoConfiguration.FEATURE_SERVICE_REST_CLIENT_BUILDER_BEAN_NAME)
+    @ConditionalOnBooleanProperty(name = "application.feature.client.enabled", matchIfMissing = true)
+    RestClient.Builder featureServiceRestClientBuilder(
+            ApplicationProperties applicationProperties,
+            RestClientBuilderConfigurer restClientBuilderConfigurer,
+            RestClientSsl restClientSsl) {
+        return FeatureServerRestClientBuilderFactory.create(
+                applicationProperties.getInternalServices().getFeatureService(),
+                restClientBuilderConfigurer,
+                restClientSsl);
+    }
+
     @Bean(CORE_SERVICE_REST_CLIENT_BUILDER_BEAN_NAME)
+    @UserServiceRestClientBuilder
     RestClient.Builder coreServiceRestClientBuilder(
             RestClientBuilderConfigurer restClientBuilderConfigurer,
             LogbookClientHttpRequestInterceptor logbookClientHttpRequestInterceptor,

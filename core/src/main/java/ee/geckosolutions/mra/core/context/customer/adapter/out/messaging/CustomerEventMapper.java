@@ -18,7 +18,9 @@
 package ee.geckosolutions.mra.core.context.customer.adapter.out.messaging;
 
 import ee.geckosolutions.mra.common.contract.customer.messaging.dto.CustomerCreatedEventV1;
+import ee.geckosolutions.mra.common.contract.customer.messaging.dto.CustomerUpdatedEventV1;
 import ee.geckosolutions.mra.core.context.customer.domain.event.CustomerCreatedEvent;
+import ee.geckosolutions.mra.core.context.customer.domain.event.CustomerUpdatedEvent;
 
 import org.mapstruct.Builder;
 import org.mapstruct.Mapper;
@@ -28,5 +30,7 @@ import org.mapstruct.MappingConstants;
 public abstract class CustomerEventMapper {
 
     public abstract CustomerCreatedEventV1 toCustomerCreatedEventV1(CustomerCreatedEvent customerCreatedEvent);
+
+    public abstract CustomerUpdatedEventV1 toCustomerUpdatedEventV1(CustomerUpdatedEvent customerUpdatedEvent);
 
 }

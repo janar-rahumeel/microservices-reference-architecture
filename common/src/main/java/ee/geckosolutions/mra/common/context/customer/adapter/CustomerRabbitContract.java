@@ -25,6 +25,7 @@ public final class CustomerRabbitContract {
         }
 
         public static final String CUSTOMER_CREATED_EVENT = "event.customer.created";
+        public static final String CUSTOMER_UPDATED_EVENT = "event.customer.updated";
 
     }
 

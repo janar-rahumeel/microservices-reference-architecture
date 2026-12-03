@@ -19,12 +19,14 @@ package ee.geckosolutions.mra.gateway.context.customer.adapter.in.web;
 
 import java.util.UUID;
 
+import ee.geckosolutions.mra.common.platform.feature.FeatureDisabledException;
 import ee.geckosolutions.mra.common.platform.observation.Adapter;
 import ee.geckosolutions.mra.common.platform.observation.AdapterDirection;
 import ee.geckosolutions.mra.common.platform.observation.AdapterType;
 import ee.geckosolutions.mra.common.platform.observation.BoundedContext;
 import ee.geckosolutions.mra.common.platform.web.ErrorResponseV2Api;
 import ee.geckosolutions.mra.gateway.adapter.in.web.ControllerSupport;
+import ee.geckosolutions.mra.gateway.config.ApplicationFeature;
 import ee.geckosolutions.mra.gateway.context.customer.adapter.out.api.InternalCustomerV2Client;
 
 import lombok.RequiredArgsConstructor;
@@ -41,6 +43,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.togglz.core.manager.FeatureManager;
 
 @Adapter(direction = AdapterDirection.IN, type = AdapterType.REST, boundedContext = BoundedContext.CUSTOMER)
 @RequestMapping("/api/v2/customers")
@@ -49,13 +52,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class CustomerV2Controller implements CustomerV2Api {
 
     private final InternalCustomerV2Client internalCustomerV2Client;
+    private final FeatureManager featureManager;
 
     @Override
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("hasAuthority('PERMISSION_CUSTOMER_READ')")
     @ConcurrencyLimit(
             limitString = "${application.api.customer.search.concurrency-limit:30}",
             policy = ConcurrencyLimit.ThrottlePolicy.REJECT)
-    @PreAuthorize("hasAuthority('PERMISSION_CUSTOMER_READ')")
     public ResponseEntity<byte[]> search(@RequestParam MultiValueMap<String, String> parameters) {
         return ControllerSupport.proxyHttpRequest(() -> internalCustomerV2Client.search(parameters));
     }
@@ -82,8 +86,8 @@ public class CustomerV2Controller implements CustomerV2Api {
     }
 
     @Override
-    @DeleteMapping(path = "/{id}")
     @PreAuthorize("hasAuthority('PERMISSION_CUSTOMER_WRITE')")
+    @DeleteMapping(path = "/{id}")
     public ResponseEntity<byte[]> delete(@PathVariable UUID id) {
         return ControllerSupport.proxyHttpRequest(() -> internalCustomerV2Client.delete(id));
     }
@@ -123,9 +127,13 @@ public class CustomerV2Controller implements CustomerV2Api {
     }
 
     @Override
-    @DeleteMapping(path = "/{id}/addresses/{type}")
     @PreAuthorize("hasAuthority('PERMISSION_CUSTOMER_WRITE')")
+    @DeleteMapping(path = "/{id}/addresses/{type}")
     public ResponseEntity<byte[]> deleteAddress(@PathVariable UUID id, @PathVariable String type) {
+        if (!featureManager.isActive(ApplicationFeature.CUSTOMER_ADDRESS_DELETION)) {
+            throw new FeatureDisabledException(ApplicationFeature.CUSTOMER_ADDRESS_DELETION);
+        }
+
         return ControllerSupport.proxyHttpRequest(() -> internalCustomerV2Client.deleteAddress(id, type));
     }
 

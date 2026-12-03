@@ -17,11 +17,13 @@
  */
 package ee.geckosolutions.mra.core.context.customer.domain.model;
 
+import java.util.Objects;
 import java.util.UUID;
 
 import ee.geckosolutions.mra.common.domain.identifier.UuidV7;
 import ee.geckosolutions.mra.common.domain.validation.Invariants;
 import ee.geckosolutions.mra.core.context.customer.domain.event.CustomerCreatedEvent;
+import ee.geckosolutions.mra.core.context.customer.domain.event.CustomerUpdatedEvent;
 
 import lombok.Getter;
 
@@ -50,6 +52,15 @@ public class PersonCustomer extends Customer {
     public static PersonCustomer createNew(String firstName, String lastName, String personalIdentificationCode) {
         PersonCustomer personCustomer = new PersonCustomer(UuidV7.generate(), firstName, lastName, personalIdentificationCode);
         personCustomer.registerEvent(new CustomerCreatedEvent(personCustomer.getId()));
+        return personCustomer;
+    }
+
+    public PersonCustomer update(String firstName, String lastName, String personalIdentificationCode) {
+        PersonCustomer personCustomer = new PersonCustomer(getId(), firstName, lastName, personalIdentificationCode);
+        if (!Objects.equals(this.firstName, personCustomer.firstName) || !Objects.equals(this.lastName, personCustomer.lastName)
+                || !Objects.equals(this.personalIdentificationCode, personCustomer.personalIdentificationCode)) {
+            personCustomer.registerEvent(new CustomerUpdatedEvent(getId()));
+        }
         return personCustomer;
     }
 

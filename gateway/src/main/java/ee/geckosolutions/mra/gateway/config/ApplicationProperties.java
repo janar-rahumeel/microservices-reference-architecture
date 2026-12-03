@@ -46,14 +46,31 @@ public class ApplicationProperties {
     @Setter
     public static class InternalServices {
 
+        private final FeatureService featureService = new FeatureService();
         private final CoreService coreService = new CoreService();
+
+        @Getter
+        @Setter
+        public static class FeatureService implements SecuredServiceProperties {
+
+            private String baseUrl;
+            private @Nullable String bundle;
+            private String username;
+            private String password;
+
+            @Override
+            public Optional<String> getBundle() {
+                return Optional.ofNullable(bundle);
+            }
+
+        }
 
         @Getter
         @Setter
         public static class CoreService implements SecuredServiceProperties {
 
             private String baseUrl;
-            private String bundle;
+            private @Nullable String bundle;
             private String username;
             private String password;
 

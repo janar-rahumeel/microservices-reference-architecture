@@ -1,4 +1,4 @@
-APPLICATIONS := gateway core worker token
+APPLICATIONS := gateway core feature worker token
 IMAGE_REGISTRY ?=
 IMAGE_TAG ?= $(shell git rev-parse --short HEAD)
 export MRA_IMAGE_REGISTRY = $(IMAGE_REGISTRY)
@@ -60,11 +60,14 @@ start-gateway:
 start-core:
 	mvnw -pl core -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
 
+start-feature:
+	mvnw -pl feature -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
+
 start-worker:
 	mvnw -pl worker -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
 
 package-applications:
-	mvnw -pl gateway,core,worker,token -am package -DskipTests -Dplugin.spotless.skip=true
+	mvnw -pl gateway,core,feature,worker,token -am package -DskipTests -Dplugin.spotless.skip=true
 
 package-ui:
 	mvnw -pl ui -am package -DskipTests
@@ -89,7 +92,7 @@ image-ui:
 build-images: package-applications package-ui $(addprefix image-,$(APPLICATIONS)) image-ui
 
 deploy-applications:
-	docker compose -f ./etc/docker/docker-compose.yaml up gateway core worker ui -d
+	docker compose -f ./etc/docker/docker-compose.yaml up gateway core feature worker ui -d
 
 deploy-token-experimental:
 	docker compose -f ./etc/docker/docker-compose.yaml up token-experimental -d

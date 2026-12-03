@@ -12,3 +12,5 @@ values:
     value: 'https://api.mra.local:8443'
   - key: core_base_url
     value: 'http://localhost:8002'
+  - key: feature_management_base_url
+    value: 'http://localhost:9004'

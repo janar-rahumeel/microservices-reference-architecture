@@ -21,6 +21,9 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.resttestclient.TestRestTemplate;
@@ -48,19 +51,22 @@ public abstract class AbstractWebIntegrationTest {
     protected MockRestServiceServer coreServiceMockRestServiceServer;
 
     protected void mockAuthenticatedUser() {
+        mockAuthenticatedUser("ROLE_USER", "PERMISSION_CUSTOMER_READ", "PERMISSION_CUSTOMER_WRITE");
+    }
+
+    protected void mockAuthenticatedUser(String... authorities) {
         coreServiceMockRestServiceServer
                 .expect(requestTo("http://core.test/internal/api/v1/users/04f47c28-9097-455e-806c-1ebc6a6295ed"))
                 .andExpect(method(HttpMethod.GET))
-                .andRespond(withSuccess("""
-                        {
-                          "id": "04f47c28-9097-455e-806c-1ebc6a6295ed",
-                          "authorities": [
-                            "ROLE_USER",
-                            "PERMISSION_CUSTOMER_READ",
-                            "PERMISSION_CUSTOMER_WRITE"
-                          ]
-                        }
-                        """, MediaType.APPLICATION_JSON));
+                .andRespond(
+                        withSuccess(
+                                objectMapper.writeValueAsString(
+                                        Map.of(
+                                                "id",
+                                                "04f47c28-9097-455e-806c-1ebc6a6295ed",
+                                                "authorities",
+                                                List.of(authorities))),
+                                MediaType.APPLICATION_JSON));
     }
 
 }

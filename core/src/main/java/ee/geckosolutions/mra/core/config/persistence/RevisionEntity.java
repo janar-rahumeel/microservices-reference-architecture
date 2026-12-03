@@ -41,9 +41,9 @@ public class RevisionEntity {
 
     @Id
     @Column(name = "id")
+    @Changelog.ChangesetId
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     @GeneratedValue
-    @Changelog.ChangesetId
     private UUID id;
 
     @Column(name = "created_at", nullable = false, updatable = false)

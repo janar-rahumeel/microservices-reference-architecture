@@ -8,5 +8,7 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/MRA-20-create-customer-address-and-audit-tables.sql
   - include:
+      file: db/changelog/changes/MRA-21-create-togglz-table.sql
+  - include:
       file: db/changelog/data/init-demo.sql
       context: demo

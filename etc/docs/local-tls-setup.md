@@ -7,6 +7,7 @@ The setup uses a single wildcard certificate for the following demo domains:
 * `https://ui.mra.local`
 * `https://api.mra.local`
 * `https://kc.mra.local`
+* `https://feature.mra.local`
 
 ## 1. Install Smallstep
 
@@ -81,6 +82,7 @@ Add the following entries:
 127.0.0.1 ui.mra.local
 127.0.0.1 api.mra.local
 127.0.0.1 kc.mra.local
+127.0.0.1 feature.mra.local
 ```
 
 ## 7. Trust the CA in Windows

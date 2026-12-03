@@ -32,12 +32,14 @@ import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerSearchPage
 import ee.geckosolutions.mra.common.contract.customer.web.dto.LegalEntityCustomerV2Request;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.NewCustomerAddressV2Request;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.PersonCustomerV2Request;
+import ee.geckosolutions.mra.common.platform.feature.FeatureDisabledException;
 import ee.geckosolutions.mra.common.platform.observation.Adapter;
 import ee.geckosolutions.mra.common.platform.observation.AdapterDirection;
 import ee.geckosolutions.mra.common.platform.observation.AdapterType;
 import ee.geckosolutions.mra.common.platform.observation.BoundedContext;
 import ee.geckosolutions.mra.common.platform.web.ErrorResponseV2Api;
 import ee.geckosolutions.mra.common.platform.web.ResourceHeaders;
+import ee.geckosolutions.mra.core.config.ApplicationFeature;
 import ee.geckosolutions.mra.core.context.customer.adapter.in.web.dto.CustomerSearchFilterV2Request;
 import ee.geckosolutions.mra.core.context.customer.application.CustomerAddressService;
 import ee.geckosolutions.mra.core.context.customer.application.CustomerService;
@@ -60,6 +62,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.togglz.core.manager.FeatureManager;
 
 @Adapter(direction = AdapterDirection.IN, type = AdapterType.REST, boundedContext = BoundedContext.CUSTOMER)
 @RequestMapping(value = "/internal/api/v2/customers")
@@ -67,6 +70,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 @RequiredArgsConstructor
 public class CustomerV2Controller {
 
+    private final FeatureManager featureManager;
     private final CustomerService customerService;
     private final CustomerAddressService customerAddressService;
     private final CustomerV2WebMapper customerV2WebMapper;
@@ -115,12 +119,12 @@ public class CustomerV2Controller {
     }
 
     private Customer updateCustomer(UUID id, AbstractCustomerV2Request customerV2Request) {
-        if (customerV2Request instanceof PersonCustomerV2Request personV2) {
+        if (customerV2Request instanceof PersonCustomerV2Request personCustomerV2Request) {
             return customerService.updatePersonCustomer(
                     id,
-                    personV2.getFirstName(),
-                    personV2.getLastName(),
-                    personV2.getPersonalIdentificationCode());
+                    personCustomerV2Request.getFirstName(),
+                    personCustomerV2Request.getLastName(),
+                    personCustomerV2Request.getPersonalIdentificationCode());
         }
 
         LegalEntityCustomerV2Request legalEntityV2 = (LegalEntityCustomerV2Request) customerV2Request;
@@ -192,6 +196,10 @@ public class CustomerV2Controller {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        if (!featureManager.isActive(ApplicationFeature.CUSTOMER_DELETION)) {
+            throw new FeatureDisabledException(ApplicationFeature.CUSTOMER_DELETION);
+        }
+
         customerService.delete(id);
         return ResponseEntity.noContent().build();
     }

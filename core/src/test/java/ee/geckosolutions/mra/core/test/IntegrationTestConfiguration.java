@@ -17,6 +17,8 @@
  */
 package ee.geckosolutions.mra.core.test;
 
+import ee.geckosolutions.mra.common.test.TestContainers;
+
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Queue;
@@ -37,7 +39,7 @@ public class IntegrationTestConfiguration {
     @Bean
     @ServiceConnection
     PostgreSQLContainer postgreSqlContainer() {
-        return new PostgreSQLContainer("postgres:18.4-alpine");
+        return new PostgreSQLContainer(TestContainers.POSTGRESQL_DOCKER_IMAGE_NAME);
     }
 
     @Bean

@@ -34,6 +34,7 @@ import java.util.UUID;
 import ee.geckosolutions.mra.common.contract.access.web.dto.NewUserV1Request;
 import ee.geckosolutions.mra.common.contract.access.web.dto.UserV1Response;
 import ee.geckosolutions.mra.common.platform.web.dto.ErrorResponseV2;
+import ee.geckosolutions.mra.common.test.TestUtil;
 import ee.geckosolutions.mra.core.context.access.adapter.out.persistence.entity.PermissionEntity;
 import ee.geckosolutions.mra.core.context.access.adapter.out.persistence.entity.RoleEntity;
 import ee.geckosolutions.mra.core.context.access.adapter.out.persistence.entity.UserEntity;
@@ -41,7 +42,6 @@ import ee.geckosolutions.mra.core.context.access.adapter.out.persistence.reposit
 import ee.geckosolutions.mra.core.context.access.adapter.out.persistence.repository.RoleJpaRepository;
 import ee.geckosolutions.mra.core.context.access.adapter.out.persistence.repository.UserJpaRepository;
 import ee.geckosolutions.mra.core.test.AbstractWebIntegrationTest;
-import ee.geckosolutions.mra.core.test.TestUtil;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

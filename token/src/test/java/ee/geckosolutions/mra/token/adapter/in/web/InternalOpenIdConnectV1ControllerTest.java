@@ -218,6 +218,7 @@ class InternalOpenIdConnectV1ControllerTest extends AbstractWebIntegrationTest {
 
     @Test
     void testThatSessionTokenIsEmptyForUnknownSession() {
+        // given
         // when
         ResponseEntity<Void> response = testRestTemplate
                 .getForEntity("/internal/api/v1/openid-connect/session-token", Void.class);

@@ -1,0 +1,18 @@
+$kind: http-request
+name: POST /internal/actuator/togglz/_feature_name_
+url: "{{feature_management_base_url}}/internal/actuator/togglz/CUSTOMER_ADDRESS_DELETION"
+method: POST
+headers:
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    { "enabled": false }
+auth:
+  type: basic
+  credentials:
+    username: postman
+    password: postman-secret
+settings:
+  disabledSystemHeaders: []
+order: 4000

@@ -18,6 +18,7 @@
 package ee.geckosolutions.mra.core.context.customer.adapter.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.awaitility.Awaitility.await;
 
@@ -29,6 +30,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 import ee.geckosolutions.mra.common.contract.customer.messaging.dto.CustomerCreatedEventV1;
+import ee.geckosolutions.mra.common.contract.customer.messaging.dto.CustomerUpdatedEventV1;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.AddressTypeV2;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerAddressV2;
 import ee.geckosolutions.mra.common.contract.customer.web.dto.CustomerAddressV2Request;
@@ -42,16 +44,18 @@ import ee.geckosolutions.mra.common.contract.customer.web.dto.PersonCustomerV2Re
 import ee.geckosolutions.mra.common.platform.web.ResourceHeaders;
 import ee.geckosolutions.mra.common.platform.web.dto.ErrorResponseV2;
 import ee.geckosolutions.mra.common.platform.web.dto.FieldErrorV2;
+import ee.geckosolutions.mra.common.test.TestUtil;
+import ee.geckosolutions.mra.core.config.ApplicationFeature;
 import ee.geckosolutions.mra.core.context.customer.application.CustomerAddressService;
 import ee.geckosolutions.mra.core.context.customer.application.CustomerService;
 import ee.geckosolutions.mra.core.context.customer.application.command.CustomerAddressCommand;
+import ee.geckosolutions.mra.core.context.customer.application.exception.CustomerNotFoundException;
 import ee.geckosolutions.mra.core.context.customer.domain.model.AddressType;
 import ee.geckosolutions.mra.core.context.customer.domain.model.Customer;
 import ee.geckosolutions.mra.core.context.customer.domain.model.LegalEntityCustomer;
 import ee.geckosolutions.mra.core.context.customer.domain.model.PersonCustomer;
 import ee.geckosolutions.mra.core.test.AbstractWebIntegrationTest;
 import ee.geckosolutions.mra.core.test.IntegrationTestConfiguration;
-import ee.geckosolutions.mra.core.test.TestUtil;
 
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -66,6 +70,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.togglz.core.manager.FeatureManager;
+import org.togglz.core.repository.FeatureState;
 
 class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
 
@@ -77,6 +83,9 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private FeatureManager featureManager;
 
     @Autowired
     private RabbitAdmin rabbitAdmin;
@@ -272,6 +281,16 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
                 .containsExactly(tuple(0, "Chuck"), tuple(1, "Carlos"));
         assertThat(auditRows.get(0).get("revision_end_id")).isEqualTo(auditRows.get(1).get("revision_id"));
         assertThat(auditRows.get(1).get("revision_end_id")).isNull();
+
+        Object event = await().until(this::receiveEvent, CustomerUpdatedEventV1.class::isInstance);
+        assertThat(event).isInstanceOfSatisfying(
+                CustomerUpdatedEventV1.class,
+                customerUpdatedEventV1 -> assertThat(customerUpdatedEventV1.id()).isEqualTo(personCustomer.getId()));
+    }
+
+    private @Nullable Object receiveEvent() {
+        Message message = rabbitTemplate.receive(IntegrationTestConfiguration.EVENTS_QUEUE_NAME);
+        return message == null ? null : rabbitTemplate.getMessageConverter().fromMessage(message);
     }
 
     @Test
@@ -539,6 +558,71 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         ErrorResponseV2 errorResponseV2 = responseEntity.getBody();
         assertThat(errorResponseV2).isNotNull();
         assertThat(errorResponseV2.errorCode()).isEqualTo("customer-address.technical.entity-not-found");
+    }
+
+    @Test
+    void testThatDeleteCustomerAddressV2IsSuccessful() {
+        // given
+        Customer customer = customerService.createPersonCustomer("Chuck", "Norris", "38109239890");
+        customerAddressService.create(customer.getId(), contactAddressCommand("Tallinn"));
+
+        // when
+        ResponseEntity<Void> responseEntity = testRestTemplate.exchange(
+                "/internal/api/v2/customers/{id}/addresses/contact",
+                HttpMethod.DELETE,
+                TestUtil.jsonHttpEntity(),
+                Void.class,
+                customer.getId());
+
+        // then
+        assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(customerAddressService.getByCustomerId(customer.getId())).isEmpty();
+    }
+
+    @Test
+    void testThatDeleteCustomerV2ReturnsServiceUnavailableWhenFeatureIsDisabled() {
+        // given
+        Customer customer = customerService.createPersonCustomer("Chuck", "Norris", "38109239892");
+
+        // when
+        ResponseEntity<ErrorResponseV2> responseEntity = testRestTemplate.exchange(
+                "/internal/api/v2/customers/{id}",
+                HttpMethod.DELETE,
+                TestUtil.jsonHttpEntity(),
+                ErrorResponseV2.class,
+                customer.getId());
+
+        // then
+        assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+
+        ErrorResponseV2 errorResponseV2 = responseEntity.getBody();
+        assertThat(errorResponseV2).isNotNull();
+        assertThat(errorResponseV2.errorCode()).isEqualTo("general.technical.feature-disabled");
+        assertThat(customerService.getById(customer.getId())).isNotNull();
+    }
+
+    @Test
+    void testThatDeleteCustomerV2IsSuccessfulWhenFeatureIsEnabled() {
+        // given
+        Customer customer = customerService.createPersonCustomer("Chuck", "Norris", "38109239891");
+        ApplicationFeature feature = ApplicationFeature.CUSTOMER_DELETION;
+        featureManager.setFeatureState(new FeatureState(feature, true));
+
+        try {
+            // when
+            ResponseEntity<Void> responseEntity = testRestTemplate.exchange(
+                    "/internal/api/v2/customers/{id}",
+                    HttpMethod.DELETE,
+                    TestUtil.jsonHttpEntity(),
+                    Void.class,
+                    customer.getId());
+
+            // then
+            assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThatThrownBy(() -> customerService.getById(customer.getId())).isInstanceOf(CustomerNotFoundException.class);
+        } finally {
+            featureManager.setFeatureState(new FeatureState(feature, false));
+        }
     }
 
 }
