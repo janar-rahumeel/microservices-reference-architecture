@@ -34,6 +34,7 @@ import ee.geckosolutions.mra.core.context.access.domain.exception.DuplicateUserE
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientResponseException;
 
@@ -69,6 +70,8 @@ public class KeycloakIdentityProvider implements IdentityProvider {
             }
 
             throw new IdentityProviderException(KeycloakErrors.details("Failed to create Keycloak user", e));
+        } catch (OAuth2AuthorizationException e) {
+            throw new IdentityProviderException(KeycloakErrors.details("Failed to authorize Keycloak service account", e));
         }
     }
 
@@ -82,6 +85,8 @@ public class KeycloakIdentityProvider implements IdentityProvider {
             }
 
             throw new IdentityProviderException(KeycloakErrors.details("Failed to delete Keycloak user", e));
+        } catch (OAuth2AuthorizationException e) {
+            throw new IdentityProviderException(KeycloakErrors.details("Failed to authorize Keycloak service account", e));
         }
     }
 

@@ -35,6 +35,7 @@ import javax.sql.DataSource;
 
 import ee.geckosolutions.mra.common.platform.feature.TestFeature;
 import ee.geckosolutions.mra.common.platform.feature.autoconfigure.FeatureAutoConfiguration;
+import ee.geckosolutions.mra.common.test.MockRestClientCustomizer;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -42,6 +43,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.http.client.autoconfigure.service.HttpServiceClientPropertiesAutoConfiguration;
+import org.springframework.boot.restclient.RestClientCustomizer;
+import org.springframework.boot.restclient.autoconfigure.service.HttpServiceClientAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -56,7 +60,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.util.StringUtils;
-import org.springframework.web.client.RestClient;
 import org.togglz.core.activation.UsernameActivationStrategy;
 import org.togglz.core.manager.FeatureManager;
 import org.togglz.core.repository.FeatureState;
@@ -71,17 +74,20 @@ class FeatureFlagStateSynchronizerIntegrationTest {
     private static final String STATES_URL = "http://feature.test/internal/api/v1/feature-flags/states?owner=test-service";
     private static final String ETAG = "\"v1\"";
 
-    private final RestClient.Builder restClientBuilder = RestClient.builder().baseUrl("http://feature.test");
-    private final MockRestServiceServer mockRestServiceServer = MockRestServiceServer.bindTo(restClientBuilder)
-            .ignoreExpectOrder(true)
-            .build();
+    private final MockRestClientCustomizer mockRestClientCustomizer = new MockRestClientCustomizer();
+    private final MockRestServiceServer mockRestServiceServer = mockRestClientCustomizer.getMockRestServiceServer();
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(FeatureAutoConfiguration.class, TogglzAutoConfiguration.class))
-            .withBean(
-                    FeatureAutoConfiguration.FEATURE_SERVICE_REST_CLIENT_BUILDER_BEAN_NAME,
-                    RestClient.Builder.class,
-                    () -> restClientBuilder)
-            .withPropertyValues("spring.application.name=test-service", "togglz.feature-enums=" + TestFeature.class.getName());
+            .withConfiguration(
+                    AutoConfigurations.of(
+                            FeatureAutoConfiguration.class,
+                            TogglzAutoConfiguration.class,
+                            HttpServiceClientPropertiesAutoConfiguration.class,
+                            HttpServiceClientAutoConfiguration.class))
+            .withBean(RestClientCustomizer.class, () -> mockRestClientCustomizer)
+            .withPropertyValues(
+                    "spring.http.serviceclient.feature.base-url=http://feature.test",
+                    "spring.application.name=test-service",
+                    "togglz.feature-enums=" + TestFeature.class.getName());
 
     @AfterEach
     void afterEach() {

@@ -23,6 +23,7 @@ import ee.geckosolutions.mra.core.context.access.adapter.out.api.dto.KeycloakErr
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
 import org.springframework.web.client.RestClientResponseException;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
@@ -30,6 +31,10 @@ final class KeycloakErrors {
 
     static String details(String message, RestClientResponseException exception) {
         return message + ": " + exception.getStatusCode() + reason(exception).map(reason -> " - " + reason).orElse("");
+    }
+
+    static String details(String message, OAuth2AuthorizationException exception) {
+        return message + ": " + exception.getError();
     }
 
     private static Optional<String> reason(RestClientResponseException exception) {

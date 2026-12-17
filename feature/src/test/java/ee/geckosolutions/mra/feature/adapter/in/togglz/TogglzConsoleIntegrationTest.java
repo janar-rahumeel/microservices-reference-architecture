@@ -41,14 +41,12 @@ import ee.geckosolutions.mra.common.test.TestUtil;
 import ee.geckosolutions.mra.feature.config.persistence.SecurityContextAuditorAware;
 import ee.geckosolutions.mra.feature.test.AbstractWebIntegrationTest;
 import ee.geckosolutions.mra.feature.test.FeatureAudit;
-import ee.geckosolutions.mra.feature.test.IntegrationTestConfiguration;
 import ee.geckosolutions.mra.feature.test.KeycloakTokens;
 
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cache.CacheManager;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
@@ -92,12 +90,7 @@ class TogglzConsoleIntegrationTest extends AbstractWebIntegrationTest {
     private CacheManager cacheManager;
 
     @Autowired
-    @Qualifier(IntegrationTestConfiguration.IDENTITY_PROVIDER_MOCK_REST_SERVICE_SERVER_BEAN_NAME)
-    private MockRestServiceServer identityProviderMockRestServiceServer;
-
-    @Autowired
-    @Qualifier(IntegrationTestConfiguration.CORE_SERVICE_MOCK_REST_SERVICE_SERVER_BEAN_NAME)
-    private MockRestServiceServer coreServiceMockRestServiceServer;
+    private MockRestServiceServer mockRestServiceServer;
 
     @BeforeEach
     void resetAuthenticatedUser() {
@@ -282,8 +275,8 @@ class TogglzConsoleIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     private void givenAuthenticatedUserAuthorities(String... authorities) {
-        coreServiceMockRestServiceServer.reset();
-        coreServiceMockRestServiceServer.expect(ExpectedCount.manyTimes(), requestTo(CORE_SERVICE_USER_URL))
+        mockRestServiceServer.reset();
+        mockRestServiceServer.expect(ExpectedCount.manyTimes(), requestTo(CORE_SERVICE_USER_URL))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(
                         withSuccess(
@@ -293,8 +286,7 @@ class TogglzConsoleIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     private void givenIdentityProviderIssuesTokens(@Nullable String nonce) {
-        identityProviderMockRestServiceServer.reset();
-        identityProviderMockRestServiceServer.expect(ExpectedCount.once(), requestTo(KEYCLOAK_TOKEN_URL))
+        mockRestServiceServer.expect(ExpectedCount.once(), requestTo(KEYCLOAK_TOKEN_URL))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header(HttpHeaders.AUTHORIZATION, KEYCLOAK_CLIENT_BASIC_AUTHORIZATION))
                 .andExpect(
@@ -307,7 +299,7 @@ class TogglzConsoleIntegrationTest extends AbstractWebIntegrationTest {
                                         "redirect_uri",
                                         testRestTemplate.getRootUri() + "/login/oauth2/code/keycloak")))
                 .andRespond(withSuccess(KeycloakTokens.tokenResponse(nonce), MediaType.APPLICATION_JSON));
-        identityProviderMockRestServiceServer.expect(ExpectedCount.manyTimes(), requestTo(KEYCLOAK_JWK_SET_URL))
+        mockRestServiceServer.expect(ExpectedCount.manyTimes(), requestTo(KEYCLOAK_JWK_SET_URL))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess(KeycloakTokens.jwkSet(), MediaType.APPLICATION_JSON));
     }

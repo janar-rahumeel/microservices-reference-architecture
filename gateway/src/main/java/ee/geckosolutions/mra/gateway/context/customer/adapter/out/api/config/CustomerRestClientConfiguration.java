@@ -17,29 +17,16 @@
  */
 package ee.geckosolutions.mra.gateway.context.customer.adapter.out.api.config;
 
-import ee.geckosolutions.mra.common.platform.http.HttpClientUtil;
-import ee.geckosolutions.mra.gateway.config.ApplicationConfiguration;
+import ee.geckosolutions.mra.common.platform.http.ServiceClientGroups;
 import ee.geckosolutions.mra.gateway.context.customer.adapter.out.api.InternalCustomerV1Client;
 import ee.geckosolutions.mra.gateway.context.customer.adapter.out.api.InternalCustomerV2Client;
 
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.client.RestClient;
+import org.springframework.web.service.registry.ImportHttpServices;
 
-@Configuration
+@Configuration(proxyBeanMethods = false)
+@ImportHttpServices(
+        group = ServiceClientGroups.CORE,
+        types = { InternalCustomerV1Client.class, InternalCustomerV2Client.class })
 public class CustomerRestClientConfiguration {
-
-    @Bean
-    InternalCustomerV1Client internalCustomerV1Client(
-            @Qualifier(ApplicationConfiguration.CORE_SERVICE_REST_CLIENT_BUILDER_BEAN_NAME) RestClient.Builder restClientBuilder) {
-        return HttpClientUtil.create(restClientBuilder, InternalCustomerV1Client.class);
-    }
-
-    @Bean
-    InternalCustomerV2Client internalCustomerV2Client(
-            @Qualifier(ApplicationConfiguration.CORE_SERVICE_REST_CLIENT_BUILDER_BEAN_NAME) RestClient.Builder restClientBuilder) {
-        return HttpClientUtil.create(restClientBuilder, InternalCustomerV2Client.class);
-    }
-
 }

@@ -19,11 +19,7 @@ package ee.geckosolutions.mra.gateway.config;
 
 import java.time.Clock;
 
-import ee.geckosolutions.mra.common.context.access.autoconfigure.UserServiceRestClientBuilder;
-import ee.geckosolutions.mra.common.platform.feature.autoconfigure.FeatureAutoConfiguration;
-import ee.geckosolutions.mra.common.platform.feature.client.FeatureServerRestClientBuilderFactory;
-import ee.geckosolutions.mra.common.platform.http.HttpClientUtil;
-import ee.geckosolutions.mra.common.platform.http.SecuredServiceProperties;
+import ee.geckosolutions.mra.common.platform.http.ServiceClientGroups;
 import ee.geckosolutions.mra.gateway.adapter.in.web.DummyApiVersionResolver;
 import ee.geckosolutions.mra.gateway.adapter.in.web.EndpointDeprecationHandler;
 
@@ -32,15 +28,12 @@ import io.swagger.v3.oas.models.PathItem;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springdoc.core.customizers.OpenApiCustomizer;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.restclient.autoconfigure.RestClientBuilderConfigurer;
-import org.springframework.boot.restclient.autoconfigure.RestClientSsl;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.resilience.annotation.EnableResilientMethods;
-import org.springframework.web.client.RestClient;
+import org.springframework.web.client.support.RestClientHttpServiceGroupConfigurer;
 import org.springframework.web.servlet.config.annotation.ApiVersionConfigurer;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.zalando.logbook.spring.LogbookClientHttpRequestInterceptor;
@@ -51,8 +44,6 @@ import org.zalando.logbook.spring.LogbookClientHttpRequestInterceptor;
 @RequiredArgsConstructor
 @EnableConfigurationProperties(ApplicationProperties.class)
 public class ApplicationConfiguration {
-
-    public static final String CORE_SERVICE_REST_CLIENT_BUILDER_BEAN_NAME = "coreServiceRestClientBuilder";
 
     private final ApplicationProperties applicationProperties;
 
@@ -84,32 +75,17 @@ public class ApplicationConfiguration {
         });
     }
 
-    @Bean(FeatureAutoConfiguration.FEATURE_SERVICE_REST_CLIENT_BUILDER_BEAN_NAME)
-    @ConditionalOnBooleanProperty(name = "application.feature.client.enabled", matchIfMissing = true)
-    RestClient.Builder featureServiceRestClientBuilder(
-            ApplicationProperties applicationProperties,
-            RestClientBuilderConfigurer restClientBuilderConfigurer,
-            RestClientSsl restClientSsl) {
-        return FeatureServerRestClientBuilderFactory.create(
-                applicationProperties.getInternalServices().getFeatureService(),
-                restClientBuilderConfigurer,
-                restClientSsl);
-    }
-
-    @Bean(CORE_SERVICE_REST_CLIENT_BUILDER_BEAN_NAME)
-    @UserServiceRestClientBuilder
-    RestClient.Builder coreServiceRestClientBuilder(
-            RestClientBuilderConfigurer restClientBuilderConfigurer,
-            LogbookClientHttpRequestInterceptor logbookClientHttpRequestInterceptor,
-            RestClientSsl restClientSsl) {
-        SecuredServiceProperties securedServiceProperties = applicationProperties.getInternalServices().getCoreService();
-        RestClient.Builder builder = restClientBuilderConfigurer.configure(RestClient.builder())
-                .requestInterceptor(logbookClientHttpRequestInterceptor)
-                .apply(HttpClientUtil.configure(securedServiceProperties))
-                .defaultStatusHandler(HttpStatusCode::isError, (ignoredHttpRequest, ignoredClientHttpResponse) -> {
-                });
-        securedServiceProperties.getBundle().ifPresent(bundle -> builder.apply(restClientSsl.fromBundle(bundle)));
-        return builder;
+    @Bean
+    RestClientHttpServiceGroupConfigurer restClientHttpServiceGroupConfigurer(
+            LogbookClientHttpRequestInterceptor logbookClientHttpRequestInterceptor) {
+        return groups -> groups.filterByName(ServiceClientGroups.CORE)
+                .forEachClient(
+                        (ignoredGroup, restClientBuilder) -> restClientBuilder
+                                .requestInterceptor(logbookClientHttpRequestInterceptor)
+                                .defaultStatusHandler(
+                                        HttpStatusCode::isError,
+                                        (ignoredHttpRequest, ignoredClientHttpResponse) -> {
+                                        }));
     }
 
     @Bean

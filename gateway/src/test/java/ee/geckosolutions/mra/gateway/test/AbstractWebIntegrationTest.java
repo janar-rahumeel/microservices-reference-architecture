@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -47,16 +46,14 @@ public abstract class AbstractWebIntegrationTest {
     protected ObjectMapper objectMapper;
 
     @Autowired
-    @Qualifier(IntegrationTestConfiguration.CORE_SERVICE_MOCK_REST_SERVICE_SERVER_BEAN_NAME)
-    protected MockRestServiceServer coreServiceMockRestServiceServer;
+    protected MockRestServiceServer mockRestServiceServer;
 
     protected void mockAuthenticatedUser() {
         mockAuthenticatedUser("ROLE_USER", "PERMISSION_CUSTOMER_READ", "PERMISSION_CUSTOMER_WRITE");
     }
 
     protected void mockAuthenticatedUser(String... authorities) {
-        coreServiceMockRestServiceServer
-                .expect(requestTo("http://core.test/internal/api/v1/users/04f47c28-9097-455e-806c-1ebc6a6295ed"))
+        mockRestServiceServer.expect(requestTo("http://core.test/internal/api/v1/users/04f47c28-9097-455e-806c-1ebc6a6295ed"))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(
                         withSuccess(

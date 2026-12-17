@@ -25,30 +25,19 @@ import ee.geckosolutions.mra.common.contract.feature.web.dto.FeatureFlagStateV1R
 
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 @RequiredArgsConstructor
 public class FeatureServerClient {
 
-    private static final ParameterizedTypeReference<List<FeatureFlagStateV1Response>> STATES_TYPE = new ParameterizedTypeReference<>() {
-    };
-
-    private final RestClient restClient;
+    private final InternalFeatureFlagV1Client internalFeatureFlagV1Client;
 
     public boolean register(FeatureFlagRegistrationV1Request request) {
         try {
-            restClient.post()
-                    .uri("/internal/api/v1/feature-flags")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(request)
-                    .retrieve()
-                    .toBodilessEntity();
+            internalFeatureFlagV1Client.register(request);
             return true;
         } catch (HttpClientErrorException.Conflict e) {
             return false;
@@ -69,16 +58,8 @@ public class FeatureServerClient {
 
     public Optional<States> retrieveStatesIfChanged(String owner, @Nullable String eTag) {
         try {
-            ResponseEntity<List<FeatureFlagStateV1Response>> responseEntity = restClient.get()
-                    .uri("/internal/api/v1/feature-flags/states?owner={owner}", owner)
-                    .accept(MediaType.APPLICATION_JSON)
-                    .headers(httpHeaders -> {
-                        if (eTag != null) {
-                            httpHeaders.setIfNoneMatch(eTag);
-                        }
-                    })
-                    .retrieve()
-                    .toEntity(STATES_TYPE);
+            ResponseEntity<List<FeatureFlagStateV1Response>> responseEntity = internalFeatureFlagV1Client
+                    .getStates(owner, eTag);
 
             if (responseEntity.getStatusCode().isSameCodeAs(HttpStatus.NOT_MODIFIED)) {
                 return Optional.empty();
