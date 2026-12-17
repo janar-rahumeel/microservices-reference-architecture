@@ -1,5 +1,6 @@
 ee.geckosolutions.mra.common.platform.autoconfigure.CommonPlatformHealthAutoConfiguration
 ee.geckosolutions.mra.common.platform.autoconfigure.CommonPlatformAutoConfiguration
 ee.geckosolutions.mra.common.platform.autoconfigure.CommonPlatformWebAutoConfiguration
+ee.geckosolutions.mra.common.platform.http.autoconfigure.ServiceClientAutoConfiguration
 ee.geckosolutions.mra.common.platform.feature.autoconfigure.FeatureAutoConfiguration
 ee.geckosolutions.mra.common.context.access.autoconfigure.AccessAutoConfiguration

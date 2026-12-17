@@ -20,10 +20,10 @@ x-app-rabbitmq-client: &app-rabbitmq-client
   SPRING_SSL_BUNDLE_PEM_RABBIT_TRUSTSTORE_CERTIFICATE: file:/certs/internal-server_ca.crt
 
 x-app-tls-server: &app-tls-server
-  SERVER_SSL_BUNDLE: server
   SPRING_SSL_BUNDLE_PEM_SERVER_OPTIONS_ENABLEDPROTOCOLS: TLSv1.3
   SPRING_SSL_BUNDLE_PEM_SERVER_KEYSTORE_CERTIFICATE: file:/certs/internal-server.crt
   SPRING_SSL_BUNDLE_PEM_SERVER_KEYSTORE_PRIVATEKEY: file:/certs/internal-server.key
+  SERVER_SSL_BUNDLE: server
 
 services:
 
@@ -401,18 +401,18 @@ services:
     image: ${MRA_IMAGE_REGISTRY:-}mra/gateway:${MRA_IMAGE_TAG:-latest}
     environment:
       <<: *app-environment
-      MANAGEMENT_SERVER_PORT: 8081
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/realms/mra/protocol/openid-connect/certs
       SPRING_SSL_BUNDLE_PEM_CLIENT_TRUSTSTORE_CERTIFICATE: file:/certs/internal-server_ca.crt
+      SPRING_HTTP_SERVICECLIENT_CORE_BASEURL: https://core.mra.local
+      SPRING_HTTP_SERVICECLIENT_CORE_SSL_BUNDLE: client
+      SPRING_HTTP_SERVICECLIENT_FEATURE_BASEURL: https://feature.mra.local
+      SPRING_HTTP_SERVICECLIENT_FEATURE_SSL_BUNDLE: client
+      MANAGEMENT_SERVER_PORT: 8081
       APPLICATION_SECURITY_CORS_ALLOWEDORIGINS: https://ui.mra.local:8443
-      APPLICATION_INTERNALSERVICES_CORESERVICE_BASEURL: https://core.mra.local
-      APPLICATION_INTERNALSERVICES_CORESERVICE_BUNDLE: client
-      APPLICATION_INTERNALSERVICES_CORESERVICE_USERNAME: gateway
-      APPLICATION_INTERNALSERVICES_CORESERVICE_PASSWORD: gateway-secret
-      APPLICATION_INTERNALSERVICES_FEATURESERVICE_BASEURL: https://feature.mra.local
-      APPLICATION_INTERNALSERVICES_FEATURESERVICE_BUNDLE: client
-      APPLICATION_INTERNALSERVICES_FEATURESERVICE_USERNAME: gateway
-      APPLICATION_INTERNALSERVICES_FEATURESERVICE_PASSWORD: gateway-secret
+      APPLICATION_HTTP_SERVICECLIENT_CORE_USERNAME: gateway
+      APPLICATION_HTTP_SERVICECLIENT_CORE_PASSWORD: gateway-secret
+      APPLICATION_HTTP_SERVICECLIENT_FEATURE_USERNAME: gateway
+      APPLICATION_HTTP_SERVICECLIENT_FEATURE_PASSWORD: gateway-secret
     volumes:
       - ./config/internal-server_ca.crt:/certs/internal-server_ca.crt:ro
     mem_limit: 512m
@@ -436,20 +436,20 @@ services:
         condition: service_healthy
     environment:
       <<: [ *app-environment, *app-rabbitmq-client, *app-tls-server ]
-      SERVER_PORT: 443
-      MANAGEMENT_SERVER_PORT: 8081
       SPRING_DATASOURCE_URL: jdbc:postgresql://mra-db:5432/core
       SPRING_LIQUIBASE_CONTEXTS: demo
       SPRING_SSL_BUNDLE_PEM_CLIENT_TRUSTSTORE_CERTIFICATE: file:/certs/internal-server_ca.crt
-      APPLICATION_KEYCLOAK_BASEURL: http://keycloak:8080
+      SPRING_HTTP_SERVICECLIENT_KEYCLOAK_BASEURL: http://keycloak:8080
+      SPRING_HTTP_SERVICECLIENT_FEATURE_BASEURL: https://feature.mra.local
+      SPRING_HTTP_SERVICECLIENT_FEATURE_SSL_BUNDLE: client
+      MANAGEMENT_SERVER_PORT: 8081
       APPLICATION_SECURITY_SERVERCREDENTIALS_0_USERNAME: gateway
       APPLICATION_SECURITY_SERVERCREDENTIALS_0_PASSWORD: Hguq5QpuIAbYlPnmTFOhMX5gMvS6Z98IGZ1TeMWUjOY=
       APPLICATION_SECURITY_SERVERCREDENTIALS_1_USERNAME: feature
       APPLICATION_SECURITY_SERVERCREDENTIALS_1_PASSWORD: 92r5FXLtEs3hrBTJz3IMpJ2NUbqXXNRZ4U5qgtMJ5Ik=
-      APPLICATION_INTERNALSERVICES_FEATURESERVICE_BASEURL: https://feature.mra.local
-      APPLICATION_INTERNALSERVICES_FEATURESERVICE_BUNDLE: client
-      APPLICATION_INTERNALSERVICES_FEATURESERVICE_USERNAME: core
-      APPLICATION_INTERNALSERVICES_FEATURESERVICE_PASSWORD: core-secret
+      APPLICATION_HTTP_SERVICECLIENT_FEATURE_USERNAME: core
+      APPLICATION_HTTP_SERVICECLIENT_FEATURE_PASSWORD: core-secret
+      SERVER_PORT: 443
     volumes:
       - ./config/internal-server_ca.crt:/certs/internal-server_ca.crt:ro
       - ./config/internal-server.crt:/certs/internal-server.crt:ro
@@ -474,10 +474,11 @@ services:
         condition: service_healthy
     environment:
       <<: [ *app-environment, *app-tls-server ]
-      SERVER_PORT: 443
-      MANAGEMENT_SERVER_PORT: 8081
       SPRING_DATASOURCE_URL: jdbc:postgresql://mra-db:5432/feature
       SPRING_SSL_BUNDLE_PEM_CLIENT_TRUSTSTORE_CERTIFICATE: file:/certs/internal-server_ca.crt
+      SPRING_HTTP_SERVICECLIENT_CORE_BASEURL: https://core.mra.local
+      SPRING_HTTP_SERVICECLIENT_CORE_SSL_BUNDLE: client
+      MANAGEMENT_SERVER_PORT: 8081
       APPLICATION_KEYCLOAK_BASEURL: http://keycloak:8080
       APPLICATION_SECURITY_SERVERCREDENTIALS_0_USERNAME: core
       APPLICATION_SECURITY_SERVERCREDENTIALS_0_PASSWORD: yUynUfkubQSGqz2cFEniHCOsrsIbaNyRIt+N2Ab26zU=
@@ -485,10 +486,9 @@ services:
       APPLICATION_SECURITY_SERVERCREDENTIALS_1_PASSWORD: Hguq5QpuIAbYlPnmTFOhMX5gMvS6Z98IGZ1TeMWUjOY=
       APPLICATION_SECURITY_SERVERCREDENTIALS_2_USERNAME: postman
       APPLICATION_SECURITY_SERVERCREDENTIALS_2_PASSWORD: B2PMvylpFcRSkJZLQrj8TJWgJGKM5gvmTbyEYZQ7cBo=
-      APPLICATION_INTERNALSERVICES_CORESERVICE_BASEURL: https://core.mra.local
-      APPLICATION_INTERNALSERVICES_CORESERVICE_BUNDLE: client
-      APPLICATION_INTERNALSERVICES_CORESERVICE_USERNAME: feature
-      APPLICATION_INTERNALSERVICES_CORESERVICE_PASSWORD: feature-secret
+      APPLICATION_HTTP_SERVICECLIENT_CORE_USERNAME: feature
+      APPLICATION_HTTP_SERVICECLIENT_CORE_PASSWORD: feature-secret
+      SERVER_PORT: 443
     ports:
       - "127.0.0.1:9004:8081"
     volumes:
@@ -517,8 +517,8 @@ services:
         condition: service_healthy
     environment:
       <<: [ *app-environment, *app-rabbitmq-client, *app-tls-server ]
-      SERVER_PORT: 443
       MANAGEMENT_SERVER_PORT: 8081
+      SERVER_PORT: 443
     volumes:
       - ./config/internal-server_ca.crt:/certs/internal-server_ca.crt:ro
       - ./config/internal-server.crt:/certs/internal-server.crt:ro
@@ -538,9 +538,9 @@ services:
         condition: service_healthy
     environment:
       <<: *app-environment
-      MANAGEMENT_SERVER_PORT: 8081
       SPRING_DATA_REDIS_HOST: redis-experimental
-      APPLICATION_KEYCLOAK_BASEURL: http://keycloak:8080
+      SPRING_HTTP_SERVICECLIENT_KEYCLOAK_BASEURL: http://keycloak:8080
+      MANAGEMENT_SERVER_PORT: 8081
       APPLICATION_SECURITY_CORS_ALLOWEDORIGINS: https://ui.mra.local:8443
     mem_limit: 512m
     networks:

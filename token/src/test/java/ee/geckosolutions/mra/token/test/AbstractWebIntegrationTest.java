@@ -18,7 +18,6 @@
 package ee.geckosolutions.mra.token.test;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -38,7 +37,6 @@ public abstract class AbstractWebIntegrationTest {
     protected ObjectMapper objectMapper;
 
     @Autowired
-    @Qualifier(IntegrationTestConfiguration.KEYCLOAK_MOCK_REST_SERVICE_SERVER_BEAN_NAME)
-    protected MockRestServiceServer keycloakMockRestServiceServer;
+    protected MockRestServiceServer mockRestServiceServer;
 
 }

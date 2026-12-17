@@ -17,47 +17,32 @@
  */
 package ee.geckosolutions.mra.token.adapter.out.api.config;
 
-import ee.geckosolutions.mra.common.platform.http.HttpClientUtil;
+import ee.geckosolutions.mra.common.platform.http.ServiceClientGroups;
 import ee.geckosolutions.mra.token.adapter.out.api.KeycloakOAuth2ErrorV1Exception;
 import ee.geckosolutions.mra.token.adapter.out.api.KeycloakV1Client;
 import ee.geckosolutions.mra.token.adapter.out.api.dto.OAuth2ErrorV1;
-import ee.geckosolutions.mra.token.config.ApplicationProperties;
 
-import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.restclient.autoconfigure.RestClientBuilderConfigurer;
-import org.springframework.boot.restclient.autoconfigure.RestClientSsl;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatusCode;
-import org.springframework.web.client.RestClient;
+import org.springframework.web.client.support.RestClientHttpServiceGroupConfigurer;
+import org.springframework.web.service.registry.ImportHttpServices;
 import tools.jackson.databind.ObjectMapper;
 
-@Configuration
-@RequiredArgsConstructor
+@Configuration(proxyBeanMethods = false)
+@ImportHttpServices(group = ServiceClientGroups.KEYCLOAK, types = KeycloakV1Client.class)
 public class KeycloakRestClientConfiguration {
 
-    public static final String KEYCLOAK_REST_CLIENT_BUILDER_BEAN_NAME = "keycloakRestClientBuilder";
-
-    private final ApplicationProperties applicationProperties;
-
-    @Bean(KEYCLOAK_REST_CLIENT_BUILDER_BEAN_NAME)
-    RestClient.Builder keycloakRestClientBuilder(
-            RestClientBuilderConfigurer restClientBuilderConfigurer,
-            RestClientSsl restClientSsl,
-            ObjectMapper objectMapper) {
-        RestClient.Builder builder = restClientBuilderConfigurer.configure(RestClient.builder())
-                .apply(HttpClientUtil.configure(applicationProperties.getKeycloak()));
-        builder.defaultStatusHandler(HttpStatusCode::isError, (ignoredHttpRequest, clientHttpResponse) -> {
-            OAuth2ErrorV1 oAuth2ErrorV1 = objectMapper.readValue(clientHttpResponse.getBody(), OAuth2ErrorV1.class);
-            throw new KeycloakOAuth2ErrorV1Exception(clientHttpResponse.getStatusCode(), oAuth2ErrorV1);
-        });
-        return builder;
-    }
-
     @Bean
-    KeycloakV1Client keycloakV1Client(@Qualifier(KEYCLOAK_REST_CLIENT_BUILDER_BEAN_NAME) RestClient.Builder builder) {
-        return HttpClientUtil.create(builder, KeycloakV1Client.class);
+    RestClientHttpServiceGroupConfigurer keycloakRestClientHttpServiceGroupConfigurer(ObjectMapper objectMapper) {
+        return groups -> groups.filterByName(ServiceClientGroups.KEYCLOAK)
+                .forEachClient(
+                        (ignoredGroup, restClientBuilder) -> restClientBuilder
+                                .defaultStatusHandler(HttpStatusCode::isError, (ignoredHttpRequest, clientHttpResponse) -> {
+                                    OAuth2ErrorV1 oAuth2ErrorV1 = objectMapper
+                                            .readValue(clientHttpResponse.getBody(), OAuth2ErrorV1.class);
+                                    throw new KeycloakOAuth2ErrorV1Exception(clientHttpResponse.getStatusCode(), oAuth2ErrorV1);
+                                }));
     }
 
 }

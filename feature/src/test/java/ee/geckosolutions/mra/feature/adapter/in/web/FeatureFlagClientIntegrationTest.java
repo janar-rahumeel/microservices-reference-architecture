@@ -26,10 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import ee.geckosolutions.mra.common.platform.feature.autoconfigure.FeatureAutoConfiguration;
 import ee.geckosolutions.mra.common.platform.feature.client.FeatureFlagRegistrationRejectedException;
-import ee.geckosolutions.mra.common.platform.feature.client.FeatureServerRestClientBuilderFactory;
-import ee.geckosolutions.mra.common.platform.http.SecuredServiceProperties;
 import ee.geckosolutions.mra.common.test.TestUtil;
 import ee.geckosolutions.mra.feature.test.AbstractWebIntegrationTest;
 
@@ -38,17 +35,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.boot.restclient.autoconfigure.RestClientBuilderConfigurer;
-import org.springframework.boot.restclient.autoconfigure.RestClientSsl;
 import org.springframework.boot.test.web.server.LocalManagementPort;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.context.annotation.Bean;
-import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.client.RestClient;
 import org.togglz.core.Feature;
 import org.togglz.core.manager.FeatureManager;
 
@@ -116,12 +108,13 @@ class FeatureFlagClientIntegrationTest extends AbstractWebIntegrationTest {
                 .web(WebApplicationType.NONE)
                 .properties(
                         "spring.config.name=feature-flag-client",
+                        "application.test.mock-rest-service-server.enabled=false",
                         "spring.application.name=" + owner,
                         "togglz.feature-enums=" + featureEnum.getName(),
                         "application.feature.client.synchronizer.poll-interval=100ms",
-                        "feature-service.base-url=http://localhost:" + serverPort,
-                        "feature-service.username=feature-test",
-                        "feature-service.password=feature-test-secret")
+                        "spring.http.serviceclient.feature.base-url=http://localhost:" + serverPort,
+                        "application.http.serviceclient.feature.username=" + SERVER_USERNAME,
+                        "application.http.serviceclient.feature.password=" + SERVER_PASSWORD)
                 .run();
         clients.add(client);
         return client;
@@ -169,33 +162,6 @@ class FeatureFlagClientIntegrationTest extends AbstractWebIntegrationTest {
                     "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration",
                     "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration" })
     static class FeatureFlagClientConfiguration {
-
-        @Bean(FeatureAutoConfiguration.FEATURE_SERVICE_REST_CLIENT_BUILDER_BEAN_NAME)
-        RestClient.Builder featureServiceRestClientBuilder(
-                Environment environment,
-                RestClientBuilderConfigurer restClientBuilderConfigurer,
-                RestClientSsl restClientSsl) {
-            SecuredServiceProperties featureService = new SecuredServiceProperties() {
-
-                @Override
-                public String getBaseUrl() {
-                    return environment.getRequiredProperty("feature-service.base-url");
-                }
-
-                @Override
-                public String getUsername() {
-                    return environment.getRequiredProperty("feature-service.username");
-                }
-
-                @Override
-                public String getPassword() {
-                    return environment.getRequiredProperty("feature-service.password");
-                }
-
-            };
-            return FeatureServerRestClientBuilderFactory.create(featureService, restClientBuilderConfigurer, restClientSsl);
-        }
-
     }
 
 }

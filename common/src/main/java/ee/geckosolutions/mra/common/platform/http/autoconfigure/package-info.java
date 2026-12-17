@@ -10,16 +10,5 @@
  *
  * For licensing information, contact: licensing@geckosolutions.ee
  */
-package ee.geckosolutions.mra.common.platform.http;
-
-import java.util.Optional;
-
-public interface ServiceProperties {
-
-    String getBaseUrl();
-
-    default Optional<String> getBundle() {
-        return Optional.empty();
-    }
-
-}
+@org.jspecify.annotations.NullMarked
+package ee.geckosolutions.mra.common.platform.http.autoconfigure;

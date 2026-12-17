@@ -30,16 +30,19 @@ import java.time.Duration;
 import ee.geckosolutions.mra.common.platform.feature.TestFeature;
 import ee.geckosolutions.mra.common.platform.feature.client.FeatureFlagStateSynchronizer;
 import ee.geckosolutions.mra.common.platform.feature.client.RemoteStateRepository;
+import ee.geckosolutions.mra.common.test.MockRestClientCustomizer;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.http.client.autoconfigure.service.HttpServiceClientPropertiesAutoConfiguration;
+import org.springframework.boot.restclient.RestClientCustomizer;
+import org.springframework.boot.restclient.autoconfigure.service.HttpServiceClientAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.web.client.RestClient;
 import org.togglz.core.activation.UsernameActivationStrategy;
 import org.togglz.core.manager.FeatureManager;
 import org.togglz.core.repository.StateRepository;
@@ -50,18 +53,19 @@ class FeatureAutoConfigurationTest {
     private static final String FLAGS_URL = "http://feature.test/internal/api/v1/feature-flags";
     private static final String STATES_URL = "http://feature.test/internal/api/v1/feature-flags/states?owner=test-service";
 
-    private final RestClient.Builder restClientBuilder = RestClient.builder().baseUrl("http://feature.test");
-    private final MockRestServiceServer server = MockRestServiceServer.bindTo(restClientBuilder)
-            .ignoreExpectOrder(true)
-            .build();
-    private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(FeatureAutoConfiguration.class, TogglzAutoConfiguration.class));
+    private final MockRestClientCustomizer mockRestClientCustomizer = new MockRestClientCustomizer();
+    private final MockRestServiceServer server = mockRestClientCustomizer.getMockRestServiceServer();
+    private final ApplicationContextRunner contextRunner = new ApplicationContextRunner().withConfiguration(
+            AutoConfigurations.of(
+                    FeatureAutoConfiguration.class,
+                    TogglzAutoConfiguration.class,
+                    HttpServiceClientPropertiesAutoConfiguration.class,
+                    HttpServiceClientAutoConfiguration.class));
     private final ApplicationContextRunner clientContextRunner = contextRunner
-            .withBean(
-                    FeatureAutoConfiguration.FEATURE_SERVICE_REST_CLIENT_BUILDER_BEAN_NAME,
-                    RestClient.Builder.class,
-                    () -> restClientBuilder)
-            .withPropertyValues("spring.application.name=test-service");
+            .withBean(RestClientCustomizer.class, () -> mockRestClientCustomizer)
+            .withPropertyValues(
+                    "spring.http.serviceclient.feature.base-url=http://feature.test",
+                    "spring.application.name=test-service");
 
     private volatile boolean serverFlagEnabled;
 
@@ -153,7 +157,7 @@ class FeatureAutoConfigurationTest {
     }
 
     @Test
-    void testThatClientModeRegistersFeaturesAndLoadsStatesThroughFeatureServiceRestClientBuilder() {
+    void testThatClientModeRegistersFeaturesAndLoadsStatesThroughFeatureServiceClient() {
         // given
         server.expect(ExpectedCount.times(TestFeature.values().length), requestTo(FLAGS_URL))
                 .andExpect(method(HttpMethod.POST))

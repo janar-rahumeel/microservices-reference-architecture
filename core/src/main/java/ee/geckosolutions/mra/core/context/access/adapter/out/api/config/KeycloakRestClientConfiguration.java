@@ -17,44 +17,41 @@
  */
 package ee.geckosolutions.mra.core.context.access.adapter.out.api.config;
 
-import ee.geckosolutions.mra.common.platform.http.HttpClientUtil;
-import ee.geckosolutions.mra.core.config.ApplicationProperties;
-import ee.geckosolutions.mra.core.context.access.adapter.out.api.KeycloakAdminClientHttpRequestInterceptor;
+import ee.geckosolutions.mra.common.platform.http.ServiceClientGroups;
 import ee.geckosolutions.mra.core.context.access.adapter.out.api.KeycloakAdminV1Client;
-import ee.geckosolutions.mra.core.context.access.adapter.out.api.KeycloakServiceAccountTokenProvider;
 
-import lombok.RequiredArgsConstructor;
-import org.springframework.boot.restclient.autoconfigure.RestClientBuilderConfigurer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.converter.FormHttpMessageConverter;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager;
+import org.springframework.security.oauth2.client.endpoint.OAuth2AccessTokenResponseClient;
+import org.springframework.security.oauth2.client.endpoint.OAuth2ClientCredentialsGrantRequest;
+import org.springframework.security.oauth2.client.endpoint.RestClientClientCredentialsTokenResponseClient;
+import org.springframework.security.oauth2.client.http.OAuth2ErrorResponseErrorHandler;
+import org.springframework.security.oauth2.client.web.client.support.OAuth2RestClientHttpServiceGroupConfigurer;
+import org.springframework.security.oauth2.core.http.converter.OAuth2AccessTokenResponseHttpMessageConverter;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.service.registry.ImportHttpServices;
 
-@Configuration
-@RequiredArgsConstructor
+@Configuration(proxyBeanMethods = false)
+@ImportHttpServices(group = ServiceClientGroups.KEYCLOAK, types = KeycloakAdminV1Client.class)
 public class KeycloakRestClientConfiguration {
 
-    private final ApplicationProperties applicationProperties;
-    private final RestClientBuilderConfigurer restClientBuilderConfigurer;
-
     @Bean
-    RestClient.Builder keycloakRestClientBuilder() {
-        return restClientBuilderConfigurer.configure(RestClient.builder())
-                .apply(HttpClientUtil.configure(applicationProperties.getKeycloak()));
+    OAuth2RestClientHttpServiceGroupConfigurer oAuth2RestClientHttpServiceGroupConfigurer(
+            OAuth2AuthorizedClientManager oAuth2AuthorizedClientManager) {
+        return OAuth2RestClientHttpServiceGroupConfigurer.from(oAuth2AuthorizedClientManager);
     }
 
     @Bean
-    KeycloakServiceAccountTokenProvider keycloakServiceAccountTokenProvider(RestClient.Builder keycloakRestClientBuilder) {
-        return new KeycloakServiceAccountTokenProvider(
-                keycloakRestClientBuilder.clone().build(),
-                applicationProperties.getKeycloak());
-    }
-
-    @Bean
-    KeycloakAdminV1Client keycloakAdminV1Client(
-            RestClient.Builder keycloakRestClientBuilder,
-            KeycloakAdminClientHttpRequestInterceptor requestInterceptor) {
-        return HttpClientUtil
-                .create(keycloakRestClientBuilder.clone().requestInterceptor(requestInterceptor), KeycloakAdminV1Client.class);
+    OAuth2AccessTokenResponseClient<OAuth2ClientCredentialsGrantRequest> oAuth2AccessTokenResponseClient(
+            RestClient.Builder restClientBuilder) {
+        RestClientClientCredentialsTokenResponseClient tokenResponseClient = new RestClientClientCredentialsTokenResponseClient();
+        tokenResponseClient.setRestClient(restClientBuilder.configureMessageConverters(messageConverters -> {
+            messageConverters.addCustomConverter(new FormHttpMessageConverter());
+            messageConverters.addCustomConverter(new OAuth2AccessTokenResponseHttpMessageConverter());
+        }).defaultStatusHandler(new OAuth2ErrorResponseErrorHandler()).build());
+        return tokenResponseClient;
     }
 
 }

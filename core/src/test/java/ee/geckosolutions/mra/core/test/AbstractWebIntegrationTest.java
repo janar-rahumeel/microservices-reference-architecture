@@ -22,17 +22,17 @@ import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.client.MockRestServiceServer;
 
 @ActiveProfiles("test")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, classes = IntegrationTestConfiguration.class)
 @AutoConfigureTestRestTemplate
 public abstract class AbstractWebIntegrationTest {
 
+    @Autowired
     protected TestRestTemplate testRestTemplate;
 
     @Autowired
-    void setTestRestTemplate(TestRestTemplate testRestTemplate) {
-        this.testRestTemplate = testRestTemplate.withBasicAuth("core-test", "core-test-secret");
-    }
+    protected MockRestServiceServer mockRestServiceServer;
 
 }

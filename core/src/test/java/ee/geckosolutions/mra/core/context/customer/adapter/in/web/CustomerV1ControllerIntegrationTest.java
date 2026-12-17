@@ -36,6 +36,7 @@ import ee.geckosolutions.mra.core.context.customer.domain.model.PersonCustomer;
 import ee.geckosolutions.mra.core.test.AbstractWebIntegrationTest;
 import ee.geckosolutions.mra.core.test.IntegrationTestConfiguration;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
@@ -51,6 +52,9 @@ import org.springframework.http.ResponseEntity;
 
 class CustomerV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
 
+    private static final String USERNAME = "core-test";
+    private static final String PASSWORD = "core-test-secret";
+
     @Autowired
     private CustomerService customerService;
 
@@ -59,6 +63,11 @@ class CustomerV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
 
     @Autowired
     private RabbitTemplate rabbitTemplate;
+
+    @BeforeEach
+    void beforeEach() {
+        testRestTemplate = testRestTemplate.withBasicAuth(USERNAME, PASSWORD);
+    }
 
     @Test
     void testThatGetCustomerV1IsSuccessful() {
