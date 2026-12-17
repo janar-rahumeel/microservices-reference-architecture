@@ -19,21 +19,17 @@ package ee.geckosolutions.mra.core.config;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
-import ee.geckosolutions.mra.common.platform.http.SecuredServiceProperties;
-import ee.geckosolutions.mra.common.platform.http.ServiceProperties;
 import ee.geckosolutions.mra.common.platform.web.security.ServerCredential;
 import ee.geckosolutions.mra.common.platform.web.security.Sha256Hash;
 
 import lombok.Getter;
 import lombok.Setter;
-import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -46,7 +42,6 @@ public class ApplicationProperties {
     @Valid
     private final Security security = new Security();
     private final Keycloak keycloak = new Keycloak();
-    private final InternalServices internalServices = new InternalServices();
 
     @Getter
     @Setter
@@ -71,45 +66,9 @@ public class ApplicationProperties {
 
     @Getter
     @Setter
-    public static class Keycloak implements ServiceProperties {
+    public static class Keycloak {
 
-        private final ServiceAccount serviceAccount = new ServiceAccount();
-
-        private String baseUrl;
         private List<String> requiredActions = new ArrayList<>(List.of("UPDATE_PASSWORD"));
-
-        @Getter
-        @Setter
-        public static class ServiceAccount {
-
-            private String clientId;
-            private String clientSecret;
-
-        }
-
-    }
-
-    @Getter
-    @Setter
-    public static class InternalServices {
-
-        private final FeatureService featureService = new FeatureService();
-
-        @Getter
-        @Setter
-        public static class FeatureService implements SecuredServiceProperties {
-
-            private String baseUrl;
-            private @Nullable String bundle;
-            private String username;
-            private String password;
-
-            @Override
-            public Optional<String> getBundle() {
-                return Optional.ofNullable(bundle);
-            }
-
-        }
 
     }
 

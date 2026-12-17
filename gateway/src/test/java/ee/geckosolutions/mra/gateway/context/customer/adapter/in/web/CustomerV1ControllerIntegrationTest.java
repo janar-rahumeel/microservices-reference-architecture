@@ -67,8 +67,7 @@ class CustomerV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
         String lastName = "Norris";
         String personalIdentificationCode = "38208274481";
 
-        coreServiceMockRestServiceServer
-                .expect(requestTo(URI.create("http://core.test/internal/api/v1/customers/" + customerId)))
+        mockRestServiceServer.expect(requestTo(URI.create("http://core.test/internal/api/v1/customers/" + customerId)))
                 .andExpect(method(HttpMethod.GET))
                 .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
                 .andRespond(
@@ -108,7 +107,7 @@ class CustomerV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(responseEntityHeaders.containsHeaderValue("link", "</api/v2/customers/{id}>; rel=\"successor-version\""))
                 .isTrue();
 
-        coreServiceMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -118,7 +117,7 @@ class CustomerV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
         String name = "Chuck Norris Ltd.";
         String registrationCode = "US656734";
 
-        coreServiceMockRestServiceServer.expect(requestTo(URI.create("http://core.test/internal/api/v1/customers")))
+        mockRestServiceServer.expect(requestTo(URI.create("http://core.test/internal/api/v1/customers")))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
                 .andExpect(header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE))
@@ -159,7 +158,7 @@ class CustomerV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(customerV1.getName()).isEqualTo(name);
         assertThat(customerV1.getRegistrationCode()).isEqualTo(registrationCode);
 
-        coreServiceMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -172,8 +171,7 @@ class CustomerV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
                 {"id":"%s","errorCode":"general.technical.entity-not-found","message":"%s"}
                 """.formatted(errorId, errorMessage);
 
-        coreServiceMockRestServiceServer
-                .expect(requestTo(URI.create("http://core.test/internal/api/v1/customers/" + customerId)))
+        mockRestServiceServer.expect(requestTo(URI.create("http://core.test/internal/api/v1/customers/" + customerId)))
                 .andExpect(method(HttpMethod.GET))
                 .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
                 .andRespond(
@@ -207,7 +205,7 @@ class CustomerV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(responseEntityHeaders.containsHeaderValue("sunset", "Wed, 1 Jul 2099 00:00:00 GMT")).isTrue();
         assertThat(responseEntityHeaders.getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
 
-        coreServiceMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test

@@ -14,6 +14,7 @@ package ee.geckosolutions.mra.common.context.access.autoconfigure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
@@ -24,15 +25,20 @@ import java.util.UUID;
 import ee.geckosolutions.mra.common.context.access.adapter.in.security.AccessOAuth2UserService;
 import ee.geckosolutions.mra.common.context.access.application.AuthenticationService;
 import ee.geckosolutions.mra.common.context.access.application.exception.AuthenticatedUserNotFoundException;
+import ee.geckosolutions.mra.common.platform.http.autoconfigure.ServiceClientAutoConfiguration;
+import ee.geckosolutions.mra.common.test.MockRestClientCustomizer;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.http.client.autoconfigure.service.HttpServiceClientPropertiesAutoConfiguration;
+import org.springframework.boot.restclient.RestClientCustomizer;
+import org.springframework.boot.restclient.autoconfigure.service.HttpServiceClientAutoConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.core.GrantedAuthority;
@@ -42,18 +48,26 @@ import org.springframework.security.oauth2.client.registration.InMemoryClientReg
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.web.client.RestClient;
 
 class AccessAutoConfigurationTest {
 
+    private static final String CORE_BASE_URL_PROPERTY = "spring.http.serviceclient.core.base-url=http://core.test";
+
+    private final MockRestClientCustomizer mockRestClientCustomizer = new MockRestClientCustomizer();
+    private final MockRestServiceServer mockRestServiceServer = mockRestClientCustomizer.getMockRestServiceServer();
     private final WebApplicationContextRunner contextRunner = new WebApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(AccessAutoConfiguration.class));
+            .withConfiguration(
+                    AutoConfigurations.of(
+                            AccessAutoConfiguration.class,
+                            ServiceClientAutoConfiguration.class,
+                            HttpServiceClientPropertiesAutoConfiguration.class,
+                            HttpServiceClientAutoConfiguration.class))
+            .withBean(RestClientCustomizer.class, () -> mockRestClientCustomizer);
 
     @Test
     void testThatAccessIsNotConfiguredWithoutResourceServerOrClientRegistrations() {
         // given
-        WebApplicationContextRunner webApplicationContextRunner = contextRunner
-                .withUserConfiguration(CoreServiceConfiguration.class);
+        WebApplicationContextRunner webApplicationContextRunner = contextRunner.withPropertyValues(CORE_BASE_URL_PROPERTY);
 
         // when
         webApplicationContextRunner.run(context -> {
@@ -65,7 +79,7 @@ class AccessAutoConfigurationTest {
     }
 
     @Test
-    void testThatAccessIsNotConfiguredWithoutUserServiceRestClientBuilder() {
+    void testThatAccessIsNotConfiguredWithoutCoreServiceBaseUrl() {
         // given
         WebApplicationContextRunner webApplicationContextRunner = contextRunner
                 .withUserConfiguration(ResourceServerConfiguration.class);
@@ -82,8 +96,8 @@ class AccessAutoConfigurationTest {
     @Test
     void testThatAuthenticationServiceIsConfiguredForResourceServer() {
         // given
-        WebApplicationContextRunner webApplicationContextRunner = contextRunner
-                .withUserConfiguration(CoreServiceConfiguration.class, ResourceServerConfiguration.class);
+        WebApplicationContextRunner webApplicationContextRunner = contextRunner.withPropertyValues(CORE_BASE_URL_PROPERTY)
+                .withUserConfiguration(ResourceServerConfiguration.class);
 
         // when
         webApplicationContextRunner.run(context -> {
@@ -98,8 +112,8 @@ class AccessAutoConfigurationTest {
     @Test
     void testThatAuthenticationServiceIsConfiguredForClientRegistrations() {
         // given
-        WebApplicationContextRunner webApplicationContextRunner = contextRunner
-                .withUserConfiguration(CoreServiceConfiguration.class, ClientRegistrationConfiguration.class);
+        WebApplicationContextRunner webApplicationContextRunner = contextRunner.withPropertyValues(CORE_BASE_URL_PROPERTY)
+                .withUserConfiguration(ClientRegistrationConfiguration.class);
 
         // when
         webApplicationContextRunner.run(context -> {
@@ -116,13 +130,20 @@ class AccessAutoConfigurationTest {
         // given
         UUID id = UUID.randomUUID();
         WebApplicationContextRunner webApplicationContextRunner = contextRunner
-                .withUserConfiguration(CoreServiceConfiguration.class, ResourceServerConfiguration.class);
+                .withPropertyValues(
+                        CORE_BASE_URL_PROPERTY,
+                        "application.http.serviceclient.core.username=gateway",
+                        "application.http.serviceclient.core.password=gateway-secret")
+                .withUserConfiguration(ResourceServerConfiguration.class);
 
         // when
         webApplicationContextRunner.run(context -> {
-            MockRestServiceServer mockRestServiceServer = context.getBean(MockRestServiceServer.class);
             mockRestServiceServer.expect(requestTo("http://core.test/internal/api/v1/users/" + id))
                     .andExpect(method(HttpMethod.GET))
+                    .andExpect(
+                            header(
+                                    HttpHeaders.AUTHORIZATION,
+                                    "Basic " + HttpHeaders.encodeBasicAuth("gateway", "gateway-secret", null)))
                     .andRespond(
                             withSuccess(
                                     "{\"id\":\"" + id + "\",\"authorities\":[\"ROLE_ADMIN\"]}",
@@ -140,12 +161,11 @@ class AccessAutoConfigurationTest {
     void testThatUnknownUserIsNotAuthenticated() {
         // given
         UUID id = UUID.randomUUID();
-        WebApplicationContextRunner webApplicationContextRunner = contextRunner
-                .withUserConfiguration(CoreServiceConfiguration.class, ResourceServerConfiguration.class);
+        WebApplicationContextRunner webApplicationContextRunner = contextRunner.withPropertyValues(CORE_BASE_URL_PROPERTY)
+                .withUserConfiguration(ResourceServerConfiguration.class);
 
         // when
         webApplicationContextRunner.run(context -> {
-            MockRestServiceServer mockRestServiceServer = context.getBean(MockRestServiceServer.class);
             mockRestServiceServer.expect(requestTo("http://core.test/internal/api/v1/users/" + id))
                     .andRespond(withStatus(HttpStatus.NOT_FOUND));
             AuthenticationService authenticationService = context.getBean(AuthenticationService.class);
@@ -160,12 +180,11 @@ class AccessAutoConfigurationTest {
     void testThatCoreServiceFailureIsAnAuthenticationServiceFailure() {
         // given
         UUID id = UUID.randomUUID();
-        WebApplicationContextRunner webApplicationContextRunner = contextRunner
-                .withUserConfiguration(CoreServiceConfiguration.class, ResourceServerConfiguration.class);
+        WebApplicationContextRunner webApplicationContextRunner = contextRunner.withPropertyValues(CORE_BASE_URL_PROPERTY)
+                .withUserConfiguration(ResourceServerConfiguration.class);
 
         // when
         webApplicationContextRunner.run(context -> {
-            MockRestServiceServer mockRestServiceServer = context.getBean(MockRestServiceServer.class);
             mockRestServiceServer.expect(requestTo("http://core.test/internal/api/v1/users/" + id))
                     .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
             AuthenticationService authenticationService = context.getBean(AuthenticationService.class);
@@ -173,28 +192,6 @@ class AccessAutoConfigurationTest {
             // then
             assertThatThrownBy(() -> authenticationService.getUserById(id)).isInstanceOf(AuthenticationServiceException.class);
         });
-    }
-
-    @Configuration(proxyBeanMethods = false)
-    static class CoreServiceConfiguration {
-
-        private final RestClient.Builder restClientBuilder = RestClient.builder()
-                .baseUrl("http://core.test")
-                .defaultStatusHandler(HttpStatusCode::isError, (ignoredHttpRequest, ignoredClientHttpResponse) -> {
-                });
-        private final MockRestServiceServer mockRestServiceServer = MockRestServiceServer.bindTo(restClientBuilder).build();
-
-        @Bean
-        @UserServiceRestClientBuilder
-        RestClient.Builder coreServiceRestClientBuilder() {
-            return restClientBuilder;
-        }
-
-        @Bean
-        MockRestServiceServer mockRestServiceServer() {
-            return mockRestServiceServer;
-        }
-
     }
 
     @Configuration(proxyBeanMethods = false)

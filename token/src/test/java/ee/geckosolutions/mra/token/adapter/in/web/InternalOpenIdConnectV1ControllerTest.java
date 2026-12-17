@@ -61,7 +61,7 @@ class InternalOpenIdConnectV1ControllerTest extends AbstractWebIntegrationTest {
         // given
         String realAccessToken = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0ZXN0LXVzZXIiLCJhdWQiOiJlc3RmZWVkIiwiZXhwIjoxNzYwMDAwMDAwfQ.X7Yq8mJ2KpL9vN4sT6wR1xC5bH3fG8dQ2zA0eI9uM";
 
-        keycloakMockRestServiceServer.expect(requestTo(KEYCLOAK_TOKEN_URI))
+        mockRestServiceServer.expect(requestTo(KEYCLOAK_TOKEN_URI))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().contentType(MediaType.APPLICATION_FORM_URLENCODED))
                 .andExpect(
@@ -128,7 +128,7 @@ class InternalOpenIdConnectV1ControllerTest extends AbstractWebIntegrationTest {
         assertThat(body.get("access_token")).isNotEqualTo(realAccessToken).startsWith(headerAndPayload(realAccessToken) + ".");
         assertThat(body.get("refresh_token")).isNotEqualTo("keycloak-refresh-token");
 
-        keycloakMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -140,7 +140,7 @@ class InternalOpenIdConnectV1ControllerTest extends AbstractWebIntegrationTest {
         String sessionId = UUID.randomUUID().toString();
 
         String realAccessToken = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0ZXN0LXVzZXIiLCJhdWQiOiJlc3RmZWVkIiwiZXhwIjoxNzYwMDAwMDAwfQ.X7Yq8mJ2KpL9vN4sT6wR1xC5bH3fG8dQ2zA0eI9uM";
-        keycloakMockRestServiceServer.expect(requestTo(KEYCLOAK_TOKEN_URI))
+        mockRestServiceServer.expect(requestTo(KEYCLOAK_TOKEN_URI))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().contentType(MediaType.APPLICATION_FORM_URLENCODED))
                 .andExpect(
@@ -191,7 +191,7 @@ class InternalOpenIdConnectV1ControllerTest extends AbstractWebIntegrationTest {
         assertThat(refreshTokenRepository.get(keycloakSessionKey)).isPresent().contains("new-keycloak-refresh-token");
         assertThat(accessTokenRepository.get(sessionId)).contains(realAccessToken);
 
-        keycloakMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -236,7 +236,7 @@ class InternalOpenIdConnectV1ControllerTest extends AbstractWebIntegrationTest {
     @Test
     void testThatClientCredentialsGrantIsSuccessful() {
         // given
-        keycloakMockRestServiceServer.expect(requestTo(KEYCLOAK_TOKEN_URI))
+        mockRestServiceServer.expect(requestTo(KEYCLOAK_TOKEN_URI))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().contentType(MediaType.APPLICATION_FORM_URLENCODED))
                 .andExpect(
@@ -274,7 +274,7 @@ class InternalOpenIdConnectV1ControllerTest extends AbstractWebIntegrationTest {
         assertThat(body.get("access_token")).isEqualTo("access-token");
         assertThat(body.get("refresh_token")).isNull();
 
-        keycloakMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
 }

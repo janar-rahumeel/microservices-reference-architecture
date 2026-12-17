@@ -20,8 +20,6 @@ package ee.geckosolutions.mra.token.config;
 import java.util.HashSet;
 import java.util.Set;
 
-import ee.geckosolutions.mra.common.platform.http.ServiceProperties;
-
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -32,7 +30,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class ApplicationProperties {
 
     private final Security security = new Security();
-    private final Keycloak keycloak = new Keycloak();
 
     @Getter
     @Setter
@@ -48,14 +45,6 @@ public class ApplicationProperties {
             private Set<String> allowedOrigins = new HashSet<>();
 
         }
-
-    }
-
-    @Getter
-    @Setter
-    public static class Keycloak implements ServiceProperties {
-
-        private String baseUrl;
 
     }
 
