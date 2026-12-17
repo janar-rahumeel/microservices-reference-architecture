@@ -19,20 +19,13 @@ package ee.geckosolutions.mra.feature.config;
 
 import java.util.UUID;
 
-import ee.geckosolutions.mra.common.context.access.autoconfigure.UserServiceRestClientBuilder;
-import ee.geckosolutions.mra.common.platform.http.HttpClientUtil;
-import ee.geckosolutions.mra.common.platform.http.SecuredServiceProperties;
 import ee.geckosolutions.mra.feature.config.persistence.SecurityContextAuditorAware;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.restclient.autoconfigure.RestClientBuilderConfigurer;
-import org.springframework.boot.restclient.autoconfigure.RestClientSsl;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.AuditorAware;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
-import org.springframework.http.HttpStatusCode;
-import org.springframework.web.client.RestClient;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -44,21 +37,6 @@ public class ApplicationConfiguration {
     @Bean
     AuditorAware<UUID> auditorAware() {
         return new SecurityContextAuditorAware();
-    }
-
-    @Bean
-    @UserServiceRestClientBuilder
-    RestClient.Builder coreServiceRestClientBuilder(
-            ApplicationProperties applicationProperties,
-            RestClientBuilderConfigurer restClientBuilderConfigurer,
-            RestClientSsl restClientSsl) {
-        SecuredServiceProperties securedServiceProperties = applicationProperties.getInternalServices().getCoreService();
-        RestClient.Builder builder = restClientBuilderConfigurer.configure(RestClient.builder())
-                .apply(HttpClientUtil.configure(securedServiceProperties))
-                .defaultStatusHandler(HttpStatusCode::isError, (ignoredHttpRequest, ignoredClientHttpResponse) -> {
-                });
-        securedServiceProperties.getBundle().ifPresent(bundle -> builder.apply(restClientSsl.fromBundle(bundle)));
-        return builder;
     }
 
     @Configuration(proxyBeanMethods = false)

@@ -17,25 +17,20 @@
  */
 package ee.geckosolutions.mra.feature.test;
 
-import ee.geckosolutions.mra.common.context.access.autoconfigure.UserServiceRestClientBuilder;
+import ee.geckosolutions.mra.common.test.MockRestClientCustomizer;
 import ee.geckosolutions.mra.common.test.TestContainers;
 import ee.geckosolutions.mra.feature.config.OAuth2ClientConfiguration;
 
-import org.springframework.beans.factory.config.BeanPostProcessor;
-import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
+import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
-import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @TestConfiguration(proxyBeanMethods = false)
 public class IntegrationTestConfiguration {
-
-    public static final String CORE_SERVICE_MOCK_REST_SERVICE_SERVER_BEAN_NAME = "coreServiceMockRestServiceServer";
-    public static final String IDENTITY_PROVIDER_MOCK_REST_SERVICE_SERVER_BEAN_NAME = "identityProviderMockRestServiceServer";
 
     @Bean
     @ServiceConnection
@@ -44,31 +39,10 @@ public class IntegrationTestConfiguration {
     }
 
     @Bean
-    static BeanPostProcessor mockRestServiceServerBinder(ConfigurableListableBeanFactory configurableListableBeanFactory) {
-        return new BeanPostProcessor() {
-
-            @Override
-            public Object postProcessAfterInitialization(Object bean, String name) {
-                if (bean instanceof RestTemplate restTemplate
-                        && OAuth2ClientConfiguration.IDENTITY_PROVIDER_REST_TEMPLATE_BEAN_NAME.equals(name)) {
-                    configurableListableBeanFactory.registerSingleton(
-                            IDENTITY_PROVIDER_MOCK_REST_SERVICE_SERVER_BEAN_NAME,
-                            MockRestServiceServer.bindTo(restTemplate).ignoreExpectOrder(true).build());
-                } else if (bean instanceof RestClient.Builder restClientBuilder
-                        && configurableListableBeanFactory.containsBeanDefinition(name)
-                        && configurableListableBeanFactory
-                                .findAnnotationOnBean(name, UserServiceRestClientBuilder.class) != null
-                        && !configurableListableBeanFactory
-                                .containsSingleton(CORE_SERVICE_MOCK_REST_SERVICE_SERVER_BEAN_NAME)) {
-                    configurableListableBeanFactory.registerSingleton(
-                            CORE_SERVICE_MOCK_REST_SERVICE_SERVER_BEAN_NAME,
-                            MockRestServiceServer.bindTo(restClientBuilder).ignoreExpectOrder(true).build());
-                }
-
-                return bean;
-            }
-
-        };
+    SmartInitializingSingleton identityProviderRestTemplateBinder(
+            MockRestClientCustomizer mockRestClientCustomizer,
+            @Qualifier(OAuth2ClientConfiguration.IDENTITY_PROVIDER_REST_TEMPLATE_BEAN_NAME) RestTemplate restTemplate) {
+        return () -> mockRestClientCustomizer.bind(restTemplate);
     }
 
 }

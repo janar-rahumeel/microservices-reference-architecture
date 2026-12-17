@@ -17,33 +17,12 @@
  */
 package ee.geckosolutions.mra.core.config;
 
-import ee.geckosolutions.mra.common.platform.feature.autoconfigure.FeatureAutoConfiguration;
-import ee.geckosolutions.mra.common.platform.feature.client.FeatureServerRestClientBuilderFactory;
-
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.restclient.autoconfigure.RestClientBuilderConfigurer;
-import org.springframework.boot.restclient.autoconfigure.RestClientSsl;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
-import org.springframework.web.client.RestClient;
 
 @Configuration
 @EnableJpaAuditing
 @EnableConfigurationProperties(ApplicationProperties.class)
 public class ApplicationConfiguration {
-
-    @Bean(FeatureAutoConfiguration.FEATURE_SERVICE_REST_CLIENT_BUILDER_BEAN_NAME)
-    @ConditionalOnBooleanProperty(name = "application.feature.client.enabled", matchIfMissing = true)
-    RestClient.Builder featureServiceRestClientBuilder(
-            ApplicationProperties applicationProperties,
-            RestClientBuilderConfigurer restClientBuilderConfigurer,
-            RestClientSsl restClientSsl) {
-        return FeatureServerRestClientBuilderFactory.create(
-                applicationProperties.getInternalServices().getFeatureService(),
-                restClientBuilderConfigurer,
-                restClientSsl);
-    }
-
 }

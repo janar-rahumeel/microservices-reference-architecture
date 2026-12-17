@@ -17,33 +17,44 @@ import ee.geckosolutions.mra.common.context.access.adapter.out.api.InternalUserV
 import ee.geckosolutions.mra.common.context.access.adapter.out.api.RestUserDirectory;
 import ee.geckosolutions.mra.common.context.access.application.AuthenticationService;
 import ee.geckosolutions.mra.common.context.access.application.port.UserDirectory;
-import ee.geckosolutions.mra.common.platform.http.HttpClientUtil;
+import ee.geckosolutions.mra.common.platform.http.ServiceClientGroups;
 
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.AnyNestedCondition;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
-import org.springframework.web.client.RestClient;
+import org.springframework.web.client.support.RestClientHttpServiceGroupConfigurer;
+import org.springframework.web.service.registry.ImportHttpServices;
 
 @Conditional(AccessAutoConfiguration.OnUserAuthenticationCondition.class)
-@ConditionalOnBean(annotation = UserServiceRestClientBuilder.class)
 @AutoConfiguration(
         afterName = {
                 "org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerAutoConfiguration",
                 "org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientAutoConfiguration" },
-        beforeName = "org.springframework.boot.cache.autoconfigure.CacheAutoConfiguration")
+        beforeName = {
+                "org.springframework.boot.cache.autoconfigure.CacheAutoConfiguration",
+                "org.springframework.boot.restclient.autoconfigure.service.HttpServiceClientAutoConfiguration" })
+@ImportHttpServices(group = ServiceClientGroups.CORE, types = InternalUserV1Client.class)
+@ConditionalOnProperty("spring.http.serviceclient." + ServiceClientGroups.CORE + ".base-url")
 public class AccessAutoConfiguration {
 
     @Bean
-    InternalUserV1Client internalUserV1Client(@UserServiceRestClientBuilder RestClient.Builder restClientBuilder) {
-        return HttpClientUtil.create(restClientBuilder, InternalUserV1Client.class);
+    RestClientHttpServiceGroupConfigurer accessRestClientHttpServiceGroupConfigurer() {
+        return groups -> groups.filterByName(ServiceClientGroups.CORE)
+                .forEachClient(
+                        (ignoredGroup, restClientBuilder) -> restClientBuilder.defaultStatusHandler(
+                                HttpStatusCode::isError,
+                                (ignoredHttpRequest, ignoredClientHttpResponse) -> {
+                                }));
     }
 
     @Bean

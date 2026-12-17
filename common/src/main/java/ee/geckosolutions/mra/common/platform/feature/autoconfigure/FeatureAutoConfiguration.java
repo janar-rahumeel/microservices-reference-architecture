@@ -25,9 +25,10 @@ import ee.geckosolutions.mra.common.platform.feature.FeatureProperties;
 import ee.geckosolutions.mra.common.platform.feature.SecurityContextUserProvider;
 import ee.geckosolutions.mra.common.platform.feature.client.FeatureFlagStateSynchronizer;
 import ee.geckosolutions.mra.common.platform.feature.client.FeatureServerClient;
+import ee.geckosolutions.mra.common.platform.feature.client.InternalFeatureFlagV1Client;
 import ee.geckosolutions.mra.common.platform.feature.client.RemoteStateRepository;
+import ee.geckosolutions.mra.common.platform.http.ServiceClientGroups;
 
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -40,6 +41,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.util.backoff.BackOff;
 import org.springframework.util.backoff.ExponentialBackOff;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.service.registry.ImportHttpServices;
 import org.togglz.core.manager.FeatureManager;
 import org.togglz.core.repository.jdbc.JDBCStateRepository;
 import org.togglz.core.repository.mem.InMemoryStateRepository;
@@ -48,12 +50,13 @@ import org.togglz.core.user.NoOpUserProvider;
 import org.togglz.core.user.UserProvider;
 import org.togglz.spring.boot.actuate.autoconfigure.TogglzProperties;
 
-@AutoConfiguration(beforeName = "org.togglz.spring.boot.actuate.autoconfigure.TogglzAutoConfiguration")
+@AutoConfiguration(
+        beforeName = {
+                "org.togglz.spring.boot.actuate.autoconfigure.TogglzAutoConfiguration",
+                "org.springframework.boot.restclient.autoconfigure.service.HttpServiceClientAutoConfiguration" })
 @ConditionalOnClass({ FeatureManager.class, TogglzProperties.class })
 @EnableConfigurationProperties(FeatureProperties.class)
 public class FeatureAutoConfiguration {
-
-    public static final String FEATURE_SERVICE_REST_CLIENT_BUILDER_BEAN_NAME = "featureServiceRestClientBuilder";
 
     @Configuration(proxyBeanMethods = false)
     static class TogglzConfiguration {
@@ -78,8 +81,9 @@ public class FeatureAutoConfiguration {
     }
 
     @Configuration(proxyBeanMethods = false)
-    @ConditionalOnProperty(prefix = "application.feature.client", name = "enabled", havingValue = "true", matchIfMissing = true)
     @ConditionalOnClass(RestClient.class)
+    @ImportHttpServices(group = ServiceClientGroups.FEATURE, types = InternalFeatureFlagV1Client.class)
+    @ConditionalOnProperty(prefix = "application.feature.client", name = "enabled", havingValue = "true", matchIfMissing = true)
     static class ClientConfiguration {
 
         private static final Duration INITIAL_RETRY_BACKOFF = Duration.ofSeconds(1);
@@ -87,9 +91,8 @@ public class FeatureAutoConfiguration {
         private static final double RETRY_BACKOFF_JITTER = 0.1;
 
         @Bean
-        FeatureServerClient featureServerClient(
-                @Qualifier(FEATURE_SERVICE_REST_CLIENT_BUILDER_BEAN_NAME) RestClient.Builder restClientBuilder) {
-            return new FeatureServerClient(restClientBuilder.build());
+        FeatureServerClient featureServerClient(InternalFeatureFlagV1Client internalFeatureFlagV1Client) {
+            return new FeatureServerClient(internalFeatureFlagV1Client);
         }
 
         @Bean

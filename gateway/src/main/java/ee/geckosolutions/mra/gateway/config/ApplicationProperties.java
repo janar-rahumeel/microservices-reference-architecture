@@ -22,10 +22,7 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
-
-import ee.geckosolutions.mra.common.platform.http.SecuredServiceProperties;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -38,50 +35,8 @@ import org.springframework.http.HttpMethod;
 @ConfigurationProperties(value = "application")
 public class ApplicationProperties {
 
-    private final InternalServices internalServices = new InternalServices();
     private final Api api = new Api();
     private final Security security = new Security();
-
-    @Getter
-    @Setter
-    public static class InternalServices {
-
-        private final FeatureService featureService = new FeatureService();
-        private final CoreService coreService = new CoreService();
-
-        @Getter
-        @Setter
-        public static class FeatureService implements SecuredServiceProperties {
-
-            private String baseUrl;
-            private @Nullable String bundle;
-            private String username;
-            private String password;
-
-            @Override
-            public Optional<String> getBundle() {
-                return Optional.ofNullable(bundle);
-            }
-
-        }
-
-        @Getter
-        @Setter
-        public static class CoreService implements SecuredServiceProperties {
-
-            private String baseUrl;
-            private @Nullable String bundle;
-            private String username;
-            private String password;
-
-            @Override
-            public Optional<String> getBundle() {
-                return Optional.ofNullable(bundle);
-            }
-
-        }
-
-    }
 
     @Getter
     @Setter

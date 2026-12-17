@@ -12,10 +12,18 @@
  */
 package ee.geckosolutions.mra.common.platform.http;
 
-public interface SecuredServiceProperties extends ServiceProperties {
+import java.util.LinkedHashMap;
 
-    String getUsername();
+import jakarta.validation.constraints.NotBlank;
 
-    String getPassword();
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
+
+@Validated
+@ConfigurationProperties("application.http.serviceclient")
+public class ServiceClientProperties extends LinkedHashMap<String, ServiceClientProperties.Credentials> {
+
+    public record Credentials(@NotBlank String username, @NotBlank String password) {
+    }
 
 }

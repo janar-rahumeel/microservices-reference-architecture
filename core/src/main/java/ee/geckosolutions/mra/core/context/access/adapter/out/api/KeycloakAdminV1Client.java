@@ -27,6 +27,7 @@ import ee.geckosolutions.mra.core.context.access.adapter.out.api.dto.KeycloakUse
 
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.oauth2.client.annotation.ClientRegistrationId;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.service.annotation.DeleteExchange;
@@ -35,7 +36,10 @@ import org.springframework.web.service.annotation.PostExchange;
 
 @Adapter(direction = AdapterDirection.OUT, type = AdapterType.REST_CLIENT, boundedContext = BoundedContext.ACCESS)
 @HttpExchange(url = "/admin/realms/mra")
+@ClientRegistrationId(KeycloakAdminV1Client.CLIENT_REGISTRATION_ID)
 public interface KeycloakAdminV1Client {
+
+    String CLIENT_REGISTRATION_ID = "keycloak";
 
     @PostExchange(url = "/users", contentType = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Void> createUser(@RequestBody KeycloakUserV1Request keycloakUserV1Request);

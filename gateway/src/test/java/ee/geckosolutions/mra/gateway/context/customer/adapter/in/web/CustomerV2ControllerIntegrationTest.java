@@ -99,8 +99,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         // given
         CountDownLatch firstRequestReachedCoreLatch = new CountDownLatch(1);
         CountDownLatch releaseFirstRequestLatch = new CountDownLatch(1);
-        coreServiceMockRestServiceServer
-                .expect(requestTo(URI.create("http://core.test/internal/api/v2/customers?page=0&size=2")))
+        mockRestServiceServer.expect(requestTo(URI.create("http://core.test/internal/api/v2/customers?page=0&size=2")))
                 .andExpect(method(HttpMethod.GET))
                 .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
                 .andRespond(request -> {
@@ -134,7 +133,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
             releaseFirstRequestLatch.countDown();
             assertThat(firstRequestFuture.get(5, TimeUnit.SECONDS).getStatusCode()).isEqualTo(HttpStatus.OK);
 
-            coreServiceMockRestServiceServer.verify();
+            mockRestServiceServer.verify();
         } finally {
             releaseFirstRequestLatch.countDown();
         }
@@ -151,8 +150,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         String secondCustomerName = "Bruce Wayne";
         String secondCustomerCode = "38204837747";
 
-        coreServiceMockRestServiceServer
-                .expect(requestTo(URI.create("http://core.test/internal/api/v2/customers?page=0&size=2")))
+        mockRestServiceServer.expect(requestTo(URI.create("http://core.test/internal/api/v2/customers?page=0&size=2")))
                 .andExpect(method(HttpMethod.GET))
                 .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
                 .andRespond(
@@ -232,7 +230,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(response.isLast()).isFalse();
         assertThat(response.isEmpty()).isFalse();
 
-        coreServiceMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -243,8 +241,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         String lastName = "Norris";
         String personalIdentificationCode = "38208273384";
 
-        coreServiceMockRestServiceServer
-                .expect(requestTo(URI.create("http://core.test/internal/api/v2/customers/" + customerId)))
+        mockRestServiceServer.expect(requestTo(URI.create("http://core.test/internal/api/v2/customers/" + customerId)))
                 .andExpect(method(HttpMethod.GET))
                 .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
                 .andRespond(
@@ -276,7 +273,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(personCustomerV2.getLastName()).isEqualTo(lastName);
         assertThat(personCustomerV2.getPersonalIdentificationCode()).isEqualTo(personalIdentificationCode);
 
-        coreServiceMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -286,7 +283,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         String name = "Chuck Norris Ltd.";
         String registrationCode = "US656799";
 
-        coreServiceMockRestServiceServer.expect(requestTo(URI.create("http://core.test/internal/api/v2/customers")))
+        mockRestServiceServer.expect(requestTo(URI.create("http://core.test/internal/api/v2/customers")))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
                 .andExpect(header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE))
@@ -326,7 +323,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(legalEntityCustomerV2.getName()).isEqualTo(name);
         assertThat(legalEntityCustomerV2.getRegistrationCode()).isEqualTo(registrationCode);
 
-        coreServiceMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -338,7 +335,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
                 {"id":"%s","errorCode":"general.technical.input-validation","message":"%s"}
                 """.formatted(errorId, errorMessage);
 
-        coreServiceMockRestServiceServer.expect(requestTo(URI.create("http://core.test/internal/api/v2/customers")))
+        mockRestServiceServer.expect(requestTo(URI.create("http://core.test/internal/api/v2/customers")))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
                 .andExpect(header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE))
@@ -371,13 +368,13 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
                 {"id":"%s","errorCode":"general.technical.input-validation","message":"%s"}
                 """.formatted(errorId, errorMessage)));
 
-        coreServiceMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
     void testThatInsertCustomerV2ConnectTimeoutReturnsServiceUnavailableErrorResponse() {
         // given
-        coreServiceMockRestServiceServer.expect(requestTo(URI.create("http://core.test/internal/api/v2/customers")))
+        mockRestServiceServer.expect(requestTo(URI.create("http://core.test/internal/api/v2/customers")))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
                 .andExpect(header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE))
@@ -408,7 +405,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(responseBody).matches(
                 "\\{\"id\":\".*\",\"errorCode\":\"general\\.technical\\.service-unavailable\",\"message\":\"Downstream service is unavailable\"}");
 
-        coreServiceMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -439,7 +436,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
     @Test
     void testThatCreateCustomerV2ReturnsInternalServerErrorWhenResourceIdHeaderIsMissing() {
         // given
-        coreServiceMockRestServiceServer.expect(requestTo(URI.create("http://core.test/internal/api/v2/customers")))
+        mockRestServiceServer.expect(requestTo(URI.create("http://core.test/internal/api/v2/customers")))
                 .andExpect(method(HttpMethod.POST))
                 .andRespond(
                         withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
@@ -459,7 +456,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
         assertThat(responseEntity.getHeaders().getLocation()).isNull();
 
-        coreServiceMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -467,8 +464,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         // given
         String customerId = UUID.randomUUID().toString();
 
-        coreServiceMockRestServiceServer
-                .expect(requestTo(URI.create("http://core.test/internal/api/v2/customers/" + customerId)))
+        mockRestServiceServer.expect(requestTo(URI.create("http://core.test/internal/api/v2/customers/" + customerId)))
                 .andExpect(method(HttpMethod.PUT))
                 .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
                 .andExpect(header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE))
@@ -502,7 +498,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(personCustomerV2.getId()).isEqualTo(UUID.fromString(customerId));
         assertThat(personCustomerV2.getFirstName()).isEqualTo("Carlos");
 
-        coreServiceMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -510,7 +506,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         // given
         String customerId = UUID.randomUUID().toString();
 
-        coreServiceMockRestServiceServer
+        mockRestServiceServer
                 .expect(requestTo(URI.create("http://core.test/internal/api/v2/customers/" + customerId + "/addresses")))
                 .andExpect(method(HttpMethod.GET))
                 .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
@@ -532,7 +528,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(addresses[0].getType()).isEqualTo(AddressTypeV2.CONTACT);
         assertThat(addresses[0].getCountryCode()).isEqualTo("EE");
 
-        coreServiceMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -540,7 +536,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         // given
         String customerId = UUID.randomUUID().toString();
 
-        coreServiceMockRestServiceServer.expect(
+        mockRestServiceServer.expect(
                 requestTo(URI.create("http://core.test/internal/api/v2/customers/" + customerId + "/addresses/billing")))
                 .andExpect(method(HttpMethod.GET))
                 .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
@@ -561,7 +557,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(address).isNotNull();
         assertThat(address.getType()).isEqualTo(AddressTypeV2.BILLING);
 
-        coreServiceMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -569,7 +565,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         // given
         String customerId = UUID.randomUUID().toString();
 
-        coreServiceMockRestServiceServer
+        mockRestServiceServer
                 .expect(requestTo(URI.create("http://core.test/internal/api/v2/customers/" + customerId + "/addresses")))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
@@ -603,7 +599,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(address).isNotNull();
         assertThat(address.getType()).isEqualTo(AddressTypeV2.CONTACT);
 
-        coreServiceMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -614,7 +610,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
                 {"id":"%s","errorCode":"customer-address.business.duplicate-entity","message":"duplicate"}
                 """.formatted(UUID.randomUUID());
 
-        coreServiceMockRestServiceServer
+        mockRestServiceServer
                 .expect(requestTo(URI.create("http://core.test/internal/api/v2/customers/" + customerId + "/addresses")))
                 .andExpect(method(HttpMethod.POST))
                 .andRespond(withStatus(HttpStatus.CONFLICT).contentType(MediaType.APPLICATION_JSON).body(errorResponseJson));
@@ -640,7 +636,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(errorResponseV2).isNotNull();
         assertThat(errorResponseV2.errorCode()).isEqualTo("customer-address.business.duplicate-entity");
 
-        coreServiceMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -648,7 +644,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         // given
         String customerId = UUID.randomUUID().toString();
 
-        coreServiceMockRestServiceServer.expect(
+        mockRestServiceServer.expect(
                 requestTo(URI.create("http://core.test/internal/api/v2/customers/" + customerId + "/addresses/contact")))
                 .andExpect(method(HttpMethod.PUT))
                 .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
@@ -672,7 +668,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(address).isNotNull();
         assertThat(address.getType()).isEqualTo(AddressTypeV2.CONTACT);
 
-        coreServiceMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -690,7 +686,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
 
         // then
         assertFeatureDisabledResponse(responseEntity);
-        coreServiceMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -709,7 +705,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
 
         // then
         assertFeatureDisabledResponse(responseEntity);
-        coreServiceMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     private void enableCustomerAddressDeletionForUsers(String users) {
@@ -734,7 +730,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         String customerId = UUID.randomUUID().toString();
         enableCustomerAddressDeletionForUsers("alice, test");
 
-        coreServiceMockRestServiceServer.expect(
+        mockRestServiceServer.expect(
                 requestTo(URI.create("http://core.test/internal/api/v2/customers/" + customerId + "/addresses/contact")))
                 .andExpect(method(HttpMethod.DELETE))
                 .andRespond(withNoContent());
@@ -751,7 +747,7 @@ class CustomerV2ControllerIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(responseEntity.getHeaders().getLocation()).isNull();
 
-        coreServiceMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test

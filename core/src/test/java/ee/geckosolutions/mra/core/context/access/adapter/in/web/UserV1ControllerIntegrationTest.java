@@ -35,6 +35,7 @@ import ee.geckosolutions.mra.common.contract.access.web.dto.NewUserV1Request;
 import ee.geckosolutions.mra.common.contract.access.web.dto.UserV1Response;
 import ee.geckosolutions.mra.common.platform.web.dto.ErrorResponseV2;
 import ee.geckosolutions.mra.common.test.TestUtil;
+import ee.geckosolutions.mra.core.context.access.adapter.out.api.KeycloakAdminV1Client;
 import ee.geckosolutions.mra.core.context.access.adapter.out.persistence.entity.PermissionEntity;
 import ee.geckosolutions.mra.core.context.access.adapter.out.persistence.entity.RoleEntity;
 import ee.geckosolutions.mra.core.context.access.adapter.out.persistence.entity.UserEntity;
@@ -46,22 +47,26 @@ import ee.geckosolutions.mra.core.test.AbstractWebIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.restclient.test.MockServerRestClientCustomizer;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.test.web.client.ResponseActions;
 
 class UserV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
 
-    private static final String KEYCLOAK_URL = "http://localhost:8100";
+    private static final String USERNAME = "core-test";
+    private static final String PASSWORD = "core-test-secret";
+    private static final String KEYCLOAK_URL = "http://keycloak.test";
     private static final String ACCESS_TOKEN = "test-access-token";
     private static final String FIRST_NAME = "Chuck";
     private static final String LAST_NAME = "Norris";
-    private static final String EMAIL = "chuck.norris@example.com";
+    private static final String EMAIL = "chuck.norris@mra.local";
+
+    @Autowired
+    private OAuth2AuthorizedClientService oAuth2AuthorizedClientService;
 
     @Autowired
     private UserJpaRepository userJpaRepository;
@@ -72,15 +77,11 @@ class UserV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
     @Autowired
     private PermissionJpaRepository permissionJpaRepository;
 
-    @Autowired
-    private MockServerRestClientCustomizer mockServerRestClientCustomizer;
-
-    private MockRestServiceServer keycloakMockRestServiceServer;
-
     @BeforeEach
     void beforeEach() {
-        keycloakMockRestServiceServer = mockServerRestClientCustomizer.getServer();
-        keycloakMockRestServiceServer.reset();
+        testRestTemplate = testRestTemplate.withBasicAuth(USERNAME, PASSWORD);
+        mockRestServiceServer.reset();
+        oAuth2AuthorizedClientService.removeAuthorizedClient(KeycloakAdminV1Client.CLIENT_REGISTRATION_ID, USERNAME);
     }
 
     @Test
@@ -165,7 +166,7 @@ class UserV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
         UserEntity user = userJpaRepository.findById(id).orElseThrow();
         assertThat(user.isEnabled()).isTrue();
 
-        keycloakMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -202,7 +203,7 @@ class UserV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(responseEntity.getBody().message()).isEqualTo("Identity already exists by username or e-mail");
         assertThat(userJpaRepository.count()).isEqualTo(userCount);
 
-        keycloakMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -219,7 +220,7 @@ class UserV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
                 .build();
         long userCount = userJpaRepository.count();
 
-        keycloakMockRestServiceServer.expect(requestTo(KEYCLOAK_URL + "/realms/mra/protocol/openid-connect/token"))
+        mockRestServiceServer.expect(requestTo(KEYCLOAK_URL + "/realms/mra/protocol/openid-connect/token"))
                 .andExpect(method(HttpMethod.POST))
                 .andRespond(
                         withStatus(HttpStatus.UNAUTHORIZED).contentType(MediaType.APPLICATION_JSON)
@@ -240,7 +241,7 @@ class UserV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(responseEntity.getBody().message()).isEqualTo("Identity provider error");
         assertThat(userJpaRepository.count()).isEqualTo(userCount);
 
-        keycloakMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     @Test
@@ -262,8 +263,7 @@ class UserV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
         expectAccessToken();
         expectCreateIdentity(username).andRespond(
                 withStatus(HttpStatus.CREATED).location(URI.create(KEYCLOAK_URL + "/admin/realms/mra/users/" + id)));
-        expectAccessToken();
-        keycloakMockRestServiceServer.expect(requestTo(KEYCLOAK_URL + "/admin/realms/mra/users/" + id))
+        mockRestServiceServer.expect(requestTo(KEYCLOAK_URL + "/admin/realms/mra/users/" + id))
                 .andExpect(method(HttpMethod.DELETE))
                 .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer " + ACCESS_TOKEN))
                 .andRespond(withStatus(HttpStatus.NO_CONTENT));
@@ -278,11 +278,11 @@ class UserV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
         // then
         assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
 
-        keycloakMockRestServiceServer.verify();
+        mockRestServiceServer.verify();
     }
 
     private void expectAccessToken() {
-        keycloakMockRestServiceServer.expect(requestTo(KEYCLOAK_URL + "/realms/mra/protocol/openid-connect/token"))
+        mockRestServiceServer.expect(requestTo(KEYCLOAK_URL + "/realms/mra/protocol/openid-connect/token"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().formDataContains(Map.of("grant_type", "client_credentials")))
                 .andRespond(
@@ -292,7 +292,7 @@ class UserV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
     }
 
     private ResponseActions expectCreateIdentity(String username) {
-        return keycloakMockRestServiceServer.expect(requestTo(KEYCLOAK_URL + "/admin/realms/mra/users"))
+        return mockRestServiceServer.expect(requestTo(KEYCLOAK_URL + "/admin/realms/mra/users"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer " + ACCESS_TOKEN))
                 .andExpect(jsonPath("$.username").value(username))
