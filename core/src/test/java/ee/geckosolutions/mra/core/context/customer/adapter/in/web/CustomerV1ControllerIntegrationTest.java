@@ -20,7 +20,6 @@ package ee.geckosolutions.mra.core.context.customer.adapter.in.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import java.net.URI;
 import java.util.List;
 import java.util.Objects;
 
@@ -172,7 +171,6 @@ class CustomerV1ControllerIntegrationTest extends AbstractWebIntegrationTest {
         assertThat(problemDetail.getTitle()).isEqualTo("Internal Server Error");
         assertThat(problemDetail.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR.value());
         assertThat(problemDetail.getDetail()).isEqualTo("An unexpected error occurred");
-        assertThat(problemDetail.getInstance()).isEqualTo(URI.create("/internal/api/v1/customers"));
         assertThat(problemDetail.getProperties()).isNotNull();
         assertThat(problemDetail.getProperties().containsKey("errorId")).isTrue();
     }

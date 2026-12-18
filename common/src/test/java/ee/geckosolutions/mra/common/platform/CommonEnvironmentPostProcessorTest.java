@@ -187,7 +187,7 @@ class CommonEnvironmentPostProcessorTest {
         // given
         MockEnvironment environment = new MockEnvironment();
         given(springApplication.getClassLoader())
-                .willReturn(new FilteredClassLoader("org.springframework.boot.amqp.autoconfigure"));
+                .willReturn(new FilteredClassLoader("org.springframework.boot.rabbitmq.autoconfigure"));
 
         // when
         COMMON_ENVIRONMENT_POST_PROCESSOR.postProcessEnvironment(environment, springApplication);

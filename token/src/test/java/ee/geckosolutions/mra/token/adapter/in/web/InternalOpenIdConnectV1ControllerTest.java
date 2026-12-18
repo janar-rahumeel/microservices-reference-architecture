@@ -94,6 +94,7 @@ class InternalOpenIdConnectV1ControllerTest extends AbstractWebIntegrationTest {
 
         String keycloakSessionKey = UUID.randomUUID().toString();
         HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
         headers.add(HttpHeaders.COOKIE, "KEYCLOAK_SESSION=" + keycloakSessionKey);
 
         ResponseEntity<String> response = testRestTemplate.exchange(
@@ -168,6 +169,7 @@ class InternalOpenIdConnectV1ControllerTest extends AbstractWebIntegrationTest {
         parameters.add("refresh_token", "fake-refresh-token");
 
         HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
         headers.add(HttpHeaders.COOKIE, "KEYCLOAK_SESSION=" + keycloakSessionKey + "; MRA_SESSION=" + sessionId);
 
         // when
@@ -261,9 +263,12 @@ class InternalOpenIdConnectV1ControllerTest extends AbstractWebIntegrationTest {
         parameters.add("client_id", "test_client_id");
         parameters.add("client_secret", "test_client_secret");
 
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+
         // when
         ResponseEntity<String> response = testRestTemplate
-                .postForEntity("/internal/api/v1/openid-connect/token", parameters, String.class);
+                .postForEntity("/internal/api/v1/openid-connect/token", new HttpEntity<>(parameters, headers), String.class);
 
         // then
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);

@@ -34,8 +34,10 @@ public class CommonEnvironmentPostProcessor implements EnvironmentPostProcessor 
         Map<String, Object> defaultProperties = new HashMap<>();
         defaultProperties.put("spring.task.execution.propagate-context", true);
         defaultProperties.put("spring.threads.virtual.enabled", true);
+        defaultProperties.put("management.tracing.mdc.trace-id-key", "trace.id");
+        defaultProperties.put("management.tracing.mdc.span-id-key", "span.id");
         defaultProperties.put("logging.structured.format.console", "ecs");
-        defaultProperties.put("logging.structured.json.exclude", "tags,traceId,spanId");
+        defaultProperties.put("logging.structured.json.exclude", "tags");
 
         if (managementDefaultsEnabled(configurableEnvironment)) {
             defaultProperties.putAll(managementDefaultProperties());
@@ -61,7 +63,7 @@ public class CommonEnvironmentPostProcessor implements EnvironmentPostProcessor 
         }
 
         if (ClassUtils.isPresent(
-                "org.springframework.boot.amqp.autoconfigure.RabbitAutoConfiguration",
+                "org.springframework.boot.rabbitmq.autoconfigure.RabbitAutoConfiguration",
                 springApplication.getClassLoader())) {
             defaultProperties.putAll(rabbitMqDefaultProperties());
         }

@@ -25,6 +25,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.converter.FormHttpMessageConverter;
 import org.springframework.security.oauth2.client.endpoint.OAuth2AccessTokenResponseClient;
 import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest;
@@ -54,11 +55,17 @@ public class OAuth2ClientConfiguration {
     @Bean
     OAuth2AccessTokenResponseClient<OAuth2AuthorizationCodeGrantRequest> authorizationCodeTokenResponseClient(
             RestClient.Builder restClientBuilder) {
+        OAuth2ErrorResponseErrorHandler oAuth2ErrorResponseErrorHandler = new OAuth2ErrorResponseErrorHandler();
         RestClientAuthorizationCodeTokenResponseClient tokenResponseClient = new RestClientAuthorizationCodeTokenResponseClient();
         tokenResponseClient.setRestClient(restClientBuilder.configureMessageConverters(messageConverters -> {
             messageConverters.addCustomConverter(new FormHttpMessageConverter());
             messageConverters.addCustomConverter(new OAuth2AccessTokenResponseHttpMessageConverter());
-        }).defaultStatusHandler(new OAuth2ErrorResponseErrorHandler()).build());
+        })
+                .defaultStatusHandler(
+                        HttpStatusCode::isError,
+                        (request, response) -> oAuth2ErrorResponseErrorHandler
+                                .handleError(request.getURI(), request.getMethod(), response))
+                .build());
         return tokenResponseClient;
     }
 
