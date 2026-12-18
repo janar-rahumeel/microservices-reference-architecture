@@ -15,11 +15,8 @@ package ee.geckosolutions.mra.common.platform.observation.ecs;
 import java.util.Arrays;
 import java.util.Set;
 
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import org.jspecify.annotations.Nullable;
 import org.springframework.boot.json.JsonWriter;
 import org.springframework.boot.logging.structured.StructuredLoggingJsonMembersCustomizer;
-import org.springframework.util.StringUtils;
 
 public class EcsJsonMembersCustomizer implements StructuredLoggingJsonMembersCustomizer<Object> {
 
@@ -27,17 +24,8 @@ public class EcsJsonMembersCustomizer implements StructuredLoggingJsonMembersCus
 
     private static final Set<String> MULTI_VALUED_FIELDS = Set.of("user.roles");
 
-    private static final String TRACE_ID = "traceId";
-    private static final String SPAN_ID = "spanId";
-
     @Override
     public void customize(JsonWriter.Members<Object> members) {
-        members.add("trace")
-                .when(event -> getMdcValue(event, TRACE_ID) != null)
-                .usingMembers(trace -> trace.add("id", event -> getMdcValue(event, TRACE_ID)));
-        members.add("span")
-                .when(event -> getMdcValue(event, SPAN_ID) != null)
-                .usingMembers(span -> span.add("id", event -> getMdcValue(event, SPAN_ID)));
         members.applyingValueProcessor((path, value) -> {
 
             if (MULTI_VALUED_FIELDS.contains(path.toUnescapedString()) && value instanceof String stringValue) {
@@ -49,16 +37,6 @@ public class EcsJsonMembersCustomizer implements StructuredLoggingJsonMembersCus
 
             return value;
         });
-    }
-
-    private static @Nullable String getMdcValue(Object event, String key) {
-        String value = ((ILoggingEvent) event).getMDCPropertyMap().get(key);
-
-        if (!StringUtils.hasText(value)) {
-            return null;
-        }
-
-        return value;
     }
 
 }
