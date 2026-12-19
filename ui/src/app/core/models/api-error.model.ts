@@ -10,3 +10,5 @@ export interface ApiError {
     message?: string;
     fieldErrors?: FieldError[];
 }
+
+export type FieldErrorMessages = Record<string, string>;

@@ -15,16 +15,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package ee.geckosolutions.mra.token.adapter.in.web;
+package ee.geckosolutions.mra.token.application;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
-public final class OAuth2GrantTypes {
+public final class OAuth2ErrorCodes {
 
-    public static final String AUTHORIZATION_CODE = "authorization_code";
-    public static final String CLIENT_CREDENTIALS = "client_credentials";
-    public static final String REFRESH_TOKEN = "refresh_token";
+    public static final String INVALID_GRANT = "invalid_grant";
+    public static final String INVALID_REQUEST = "invalid_request";
+    public static final String SERVER_ERROR = "server_error";
 
 }

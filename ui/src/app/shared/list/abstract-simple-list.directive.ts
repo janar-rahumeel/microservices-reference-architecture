@@ -1,6 +1,6 @@
-import { EMPTY, Observable, switchMap, take } from 'rxjs';
-import { AfterViewInit, DestroyRef, Directive, effect, inject, OnInit, signal, Signal, viewChild, WritableSignal } from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { EMPTY, Observable, switchMap } from 'rxjs';
+import { AfterViewInit, Directive, effect, signal, Signal, viewChild, WritableSignal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatSort, Sort } from '@angular/material/sort';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { ListDataSource } from '@shared/data-access/list.data-source';
@@ -8,15 +8,14 @@ import { SearchService } from '@shared/data-access/search-service.model';
 
 @Directive()
 export abstract class AbstractSimpleListDirective<S extends SearchService<F, E>, F, E>
-  implements OnInit, AfterViewInit, SimpleListComponent<F>
+  implements AfterViewInit, SimpleListComponent<F>
 {
-  protected viewSort: Signal<MatSort | undefined> = viewChild(MatSort);
-  protected viewPaginator: Signal<MatPaginator | undefined> = viewChild(MatPaginator);
-  protected filter: WritableSignal<F | undefined> = signal(undefined);
   protected listDataSource: ListDataSource<S, F, E>;
   protected displayedColumns: string[];
 
-  private readonly destroyReference: DestroyRef = inject(DestroyRef);
+  private readonly viewSort: Signal<MatSort | undefined> = viewChild(MatSort);
+  private readonly viewPaginator: Signal<MatPaginator | undefined> = viewChild(MatPaginator);
+  private readonly filter: WritableSignal<F | undefined> = signal(undefined);
   private readonly sort: Signal<Sort | undefined>;
   private readonly page: Signal<PageEvent | undefined>;
   private readonly totalItemCount: Signal<number>;
@@ -37,25 +36,17 @@ export abstract class AbstractSimpleListDirective<S extends SearchService<F, E>,
       ),
       { initialValue: undefined },
     );
-    this.totalItemCount = toSignal(this.listDataSource.totalElementCountSubject.asObservable(), { initialValue: 0 });
+    this.totalItemCount = toSignal(this.listDataSource.totalElementCountSubject, { initialValue: 0 });
 
     effect((): void => {
       if (this.filter()) {
-        const viewPaginator: MatPaginator | undefined = this.viewPaginator();
-        if (viewPaginator) {
-          viewPaginator.pageIndex = 0;
-        }
-        this.loadList();
+        this.loadFirstPage();
       }
     });
 
     effect((): void => {
       if (this.sort()) {
-        const viewPaginator: MatPaginator | undefined = this.viewPaginator();
-        if (viewPaginator) {
-          viewPaginator.pageIndex = 0;
-        }
-        this.loadList();
+        this.loadFirstPage();
       }
     });
 
@@ -76,14 +67,6 @@ export abstract class AbstractSimpleListDirective<S extends SearchService<F, E>,
 
   public abstract getListTitle(): string;
 
-  public ngOnInit(): void {
-    this.onInit();
-  }
-
-  protected onInit(): void {
-    // Do nothing
-  }
-
   public ngAfterViewInit(): void {
     this.onAfterViewInit();
   }
@@ -102,6 +85,14 @@ export abstract class AbstractSimpleListDirective<S extends SearchService<F, E>,
     });
   }
 
+  private loadFirstPage(): void {
+    const viewPaginator: MatPaginator | undefined = this.viewPaginator();
+    if (viewPaginator) {
+      viewPaginator.pageIndex = 0;
+    }
+    this.loadList();
+  }
+
   protected loadList(): void {
     this.listDataSource.load(
       this.filter()!,
@@ -110,14 +101,6 @@ export abstract class AbstractSimpleListDirective<S extends SearchService<F, E>,
       this.viewPaginator()?.pageIndex ?? 0,
       this.viewPaginator()?.pageSize ?? 0,
     );
-  }
-
-  protected subscribe<T>(observable: Observable<T>, callback: (context: T) => void): void {
-    observable.pipe(takeUntilDestroyed(this.destroyReference)).subscribe(callback);
-  }
-
-  protected subscribeOnce<T>(observable: Observable<T>, callback: (context: T) => void): void {
-    observable.pipe(take(1)).subscribe(callback);
   }
 }
 

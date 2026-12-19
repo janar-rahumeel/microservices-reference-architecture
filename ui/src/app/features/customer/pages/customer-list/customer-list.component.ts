@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, Signal, viewChild } from '@angular/core';
+import { Component, inject, Signal, viewChild } from '@angular/core';
 import { MatInput, MatInputModule } from '@angular/material/input';
-import { map, Observable, take } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,6 +8,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatTableModule } from '@angular/material/table';
 import { MatSortModule } from '@angular/material/sort';
 import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatDialogRef } from '@angular/material/dialog';
 import { AbstractSimpleListDirective } from '@shared/list/abstract-simple-list.directive';
 import { ListDataSource } from '@shared/data-access/list.data-source';
 import { DialogService } from '@shared/dialog/dialog.service';
@@ -31,7 +32,6 @@ import { CustomerFormComponent } from '../../components/customer-form/customer-f
     MatTooltipModule,
   ],
   providers: [CustomerService],
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomerListComponent extends AbstractSimpleListDirective<CustomerService, CustomerFilter, CustomerListElement> {
   private readonly customerService: CustomerService = inject(CustomerService);
@@ -47,33 +47,33 @@ export class CustomerListComponent extends AbstractSimpleListDirective<CustomerS
     return 'Customers';
   }
 
-  protected onSearchButtonClicked(): void {
+  protected override onAfterViewInit(): void {
+    this.onSearchButtonClicked();
+  }
+
+  private onSearchButtonClicked(): void {
     this.setFilter({
       partialName: this.partialNameMatInput().value,
       partialCode: this.partialCodeMatInput().value,
     });
   }
 
-  protected onCreateButtonClicked(): void {
-    this.subscribeOnce(this.dialogService.openCreateEntityDialog(CustomerFormComponent).afterClosed(), (): void => this.loadList());
+  private onCreateButtonClicked(): void {
+    this.reloadListAfterClosed(this.dialogService.openCreateEntityDialog(CustomerFormComponent));
   }
 
-  protected onEditButtonClicked(customerSearchElement: CustomerListElement): void {
-    this.subscribeOnce(
-      this.dialogService.openEditEntityDialog(CustomerFormComponent, customerSearchElement.id).afterClosed(),
-      (): void => this.loadList(),
-    );
+  private onEditButtonClicked(customerListElement: CustomerListElement): void {
+    this.reloadListAfterClosed(this.dialogService.openEditEntityDialog(CustomerFormComponent, customerListElement.id));
   }
 
-  protected onDeleteButtonClicked(customerSearchElement: CustomerListElement): void {
-    const onSuccessfulSubmit: OnSuccessfulSubmit = {
-      feedbackMessage: 'Deleted',
-      closeContainer: true,
-    };
-    const action: Observable<OnSuccessfulSubmit> = this.customerService.delete(customerSearchElement).pipe(
-      take(1),
-      map((): OnSuccessfulSubmit => onSuccessfulSubmit),
-    );
-    this.subscribeOnce(this.dialogService.openDeleteConfirmationDialog(action).afterClosed(), (): void => this.loadList());
+  private onDeleteButtonClicked(customerListElement: CustomerListElement): void {
+    const action: Observable<OnSuccessfulSubmit> = this.customerService
+      .delete(customerListElement)
+      .pipe(map((): OnSuccessfulSubmit => ({ feedbackMessage: 'Deleted', closeContainer: true })));
+    this.reloadListAfterClosed(this.dialogService.openDeleteConfirmationDialog(action));
+  }
+
+  private reloadListAfterClosed(dialogReference: MatDialogRef<unknown>): void {
+    dialogReference.afterClosed().subscribe((): void => this.loadList());
   }
 }

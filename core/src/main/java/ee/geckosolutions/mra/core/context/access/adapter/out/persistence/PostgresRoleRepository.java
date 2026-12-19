@@ -50,12 +50,12 @@ public class PostgresRoleRepository implements RoleRepository {
                 .collect(Collectors.toSet());
     }
 
-    static Role toDomain(RoleEntity role) {
-        Set<Permission> permissions = role.getPermissions()
+    static Role toDomain(RoleEntity roleEntity) {
+        Set<Permission> permissions = roleEntity.getPermissions()
                 .stream()
-                .map(permission -> new Permission(permission.getName()))
+                .map(permissionEntity -> new Permission(permissionEntity.getName()))
                 .collect(Collectors.toSet());
-        return new Role(role.getName(), role.isEnabled(), permissions);
+        return new Role(roleEntity.getName(), roleEntity.isEnabled(), permissions);
     }
 
 }

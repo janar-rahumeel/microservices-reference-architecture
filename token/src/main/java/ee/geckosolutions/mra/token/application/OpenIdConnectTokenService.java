@@ -26,8 +26,6 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Lock;
 
-import ee.geckosolutions.mra.token.adapter.in.web.OAuth2ErrorCodes;
-import ee.geckosolutions.mra.token.adapter.in.web.OAuth2GrantTypes;
 import ee.geckosolutions.mra.token.adapter.out.api.KeycloakOAuth2ErrorV1Exception;
 import ee.geckosolutions.mra.token.adapter.out.api.KeycloakV1Client;
 import ee.geckosolutions.mra.token.adapter.out.api.dto.KeycloakOpenIdConnectTokenV1Response;

@@ -1,45 +1,45 @@
-<section class="address-section">
+<section class="address-section" [attr.aria-label]="title()">
     <div class="address-header">
         <h3 class="address-title">{{ title() }}</h3>
         @if (current() && customerId()) {
-        <button mat-icon-button type="button" matTooltip="Delete" (click)="onDeleteClicked()">
+        <button mat-icon-button type="button" matTooltip="Delete" [attr.aria-label]="'Delete ' + title()" (click)="onDeleteClicked()">
             <mat-icon>delete</mat-icon>
         </button>
         }
     </div>
     @if (generalErrorMessage()) {
-    <mat-error>{{ generalErrorMessage() }}</mat-error>
+    <mat-error role="alert">{{ generalErrorMessage() }}</mat-error>
     }
-    <div [formGroup]="form">
+    <div>
         <mat-form-field [style.width.%]="100">
             <mat-label>Country Code</mat-label>
-            <input matInput formControlName="countryCode" maxlength="2" placeholder="EE" (input)="onCountryCodeInput()"/>
-            <mat-error mraFormControlName="countryCode"/>
+            <input matInput [formField]="form.countryCode" autocomplete="country" placeholder="EE" (input)="onCountryCodeInput()"/>
+            <mat-error [mraFieldError]="form.countryCode"/>
         </mat-form-field>
         <mat-form-field [style.width.%]="100">
             <mat-label>Administrative Area</mat-label>
-            <input matInput formControlName="administrativeArea"/>
-            <mat-error mraFormControlName="administrativeArea"/>
+            <input matInput [formField]="form.administrativeArea" autocomplete="address-level1"/>
+            <mat-error [mraFieldError]="form.administrativeArea"/>
         </mat-form-field>
         <mat-form-field [style.width.%]="100">
             <mat-label>Locality</mat-label>
-            <input matInput formControlName="locality"/>
-            <mat-error mraFormControlName="locality"/>
+            <input matInput [formField]="form.locality" autocomplete="address-level2"/>
+            <mat-error [mraFieldError]="form.locality"/>
         </mat-form-field>
         <mat-form-field [style.width.%]="100">
             <mat-label>Address Line 1</mat-label>
-            <input matInput formControlName="addressLine1"/>
-            <mat-error mraFormControlName="addressLine1"/>
+            <input matInput [formField]="form.addressLine1" autocomplete="address-line1"/>
+            <mat-error [mraFieldError]="form.addressLine1"/>
         </mat-form-field>
         <mat-form-field [style.width.%]="100">
             <mat-label>Address Line 2</mat-label>
-            <input matInput formControlName="addressLine2"/>
-            <mat-error mraFormControlName="addressLine2"/>
+            <input matInput [formField]="form.addressLine2" autocomplete="address-line2"/>
+            <mat-error [mraFieldError]="form.addressLine2"/>
         </mat-form-field>
         <mat-form-field [style.width.%]="100">
             <mat-label>Postal Code</mat-label>
-            <input matInput formControlName="postalCode"/>
-            <mat-error mraFormControlName="postalCode"/>
+            <input matInput [formField]="form.postalCode" autocomplete="postal-code"/>
+            <mat-error [mraFieldError]="form.postalCode"/>
         </mat-form-field>
     </div>
 </section>

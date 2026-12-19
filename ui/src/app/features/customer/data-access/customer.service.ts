@@ -1,4 +1,4 @@
-import {inject, Injectable} from '@angular/core';
+import {inject, Service} from '@angular/core';
 import {catchError, Observable, of} from 'rxjs';
 import {Direction, PageResponse} from '@core/models/page-response.model';
 import {EntityService} from '@shared/data-access/entity-service.model';
@@ -16,7 +16,7 @@ import {
 } from '../models/customer.model';
 import {CustomerRepository} from './customer.repository';
 
-@Injectable()
+@Service({ autoProvided: false })
 export class CustomerService implements SearchService<CustomerFilter, CustomerListElement>, EntityService<Customer, string> {
     private static readonly EMPTY_PAGE_RESPONSE: PageResponse<CustomerListElement> = {
         number: 0,
@@ -60,8 +60,8 @@ export class CustomerService implements SearchService<CustomerFilter, CustomerLi
         return this.repository.update(id, newCustomer as NewCustomer);
     }
 
-    public delete(customerSearchElement: CustomerListElement): Observable<unknown> {
-        return this.repository.delete(customerSearchElement.id);
+    public delete(customerListElement: CustomerListElement): Observable<unknown> {
+        return this.repository.delete(customerListElement.id);
     }
 
     public getAddresses(customerId: string): Observable<CustomerAddress[]> {
