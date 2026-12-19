@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, Signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatIconModule } from '@angular/material/icon';
@@ -23,26 +23,20 @@ import { AuthService } from '@core/auth/auth.service';
     ],
 })
 export class LandingComponent {
-    protected readonly tabs: { title: string; url: string }[] = [
+    private readonly tabs: { title: string; url: string }[] = [
         { title: 'Authentication', url: '/authentication' },
         { title: 'Customers', url: '/customers' },
     ];
+    private readonly isLoggedIn: Signal<boolean> = inject(AuthService).isLoggedIn;
+    private readonly userName: Signal<string> = inject(AuthService).userName;
 
     private readonly authService: AuthService = inject(AuthService);
 
-    public get isLoggedIn(): boolean {
-        return this.authService.isLoggedIn;
-    }
-
-    public get userName(): string {
-        return this.authService.userName;
-    }
-
-    public login(): void {
+    private login(): void {
         this.authService.login();
     }
 
-    public logout(): void {
+    private logout(): void {
         this.authService.logout();
     }
 }

@@ -10,3 +10,5 @@ start:
 build:
 	mvn frontend:npm -Dfrontend.npm.arguments="run build"
 
+skills-update:
+	mvn frontend:npx -Dfrontend.npx.arguments="-y skills update -p -y --no-telemetry"

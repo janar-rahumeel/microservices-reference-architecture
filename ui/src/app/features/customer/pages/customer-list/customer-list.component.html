@@ -1,18 +1,18 @@
 <mat-toolbar color="primary">
   <mat-toolbar-row>
-    <input matInput placeholder="Search by Name" #partialNameMatInput />
+    <input matInput type="search" placeholder="Search by Name" aria-label="Search by name" #partialNameMatInput />
     &nbsp;
-    <input matInput placeholder="Search by Code" #partialCodeMatInput />
-    <button mat-icon-button matTooltip="Search" type="button" (click)="onSearchButtonClicked()">
+    <input matInput type="search" placeholder="Search by Code" aria-label="Search by code" #partialCodeMatInput />
+    <button mat-icon-button type="button" matTooltip="Search" aria-label="Search customers" (click)="onSearchButtonClicked()">
       <mat-icon>search</mat-icon>
     </button>
     <span style="flex: 1 1 auto"></span>
-    <button mat-icon-button matTooltip="Add" (click)="onCreateButtonClicked()">
+    <button mat-icon-button type="button" matTooltip="Add" aria-label="Add customer" (click)="onCreateButtonClicked()">
       <mat-icon>add</mat-icon>
     </button>
   </mat-toolbar-row>
 </mat-toolbar>
-<table mat-table [dataSource]="listDataSource" matSort matSortActive="name" matSortDirection="asc" matSortDisableClear="true">
+<table mat-table aria-label="Customers" [dataSource]="listDataSource" matSort matSortActive="name" matSortDirection="asc" matSortDisableClear="true">
   <ng-container matColumnDef="id">
     <mat-header-cell *matHeaderCellDef></mat-header-cell>
     <mat-cell *matCellDef="let customerListElement">{{ customerListElement.id }}</mat-cell>
@@ -33,10 +33,10 @@
     <mat-header-cell *matHeaderCellDef>Actions</mat-header-cell>
     <mat-cell *matCellDef="let customerListElement">
       <mat-toolbar-row>
-        <button mat-icon-button matTooltip="Edit" class="mat-primary" (click)="onEditButtonClicked(customerListElement)">
+        <button mat-icon-button type="button" matTooltip="Edit" class="mat-primary" [attr.aria-label]="'Edit ' + customerListElement.name" (click)="onEditButtonClicked(customerListElement)">
           <mat-icon>edit</mat-icon>
         </button>
-        <button mat-icon-button matTooltip="Delete" class="mat-primary" (click)="onDeleteButtonClicked(customerListElement)">
+        <button mat-icon-button type="button" matTooltip="Delete" class="mat-primary" [attr.aria-label]="'Delete ' + customerListElement.name" (click)="onDeleteButtonClicked(customerListElement)">
           <mat-icon>delete</mat-icon>
         </button>
       </mat-toolbar-row>
@@ -44,6 +44,6 @@
   </ng-container>
   <mat-header-row *matHeaderRowDef="displayedColumns" />
   <mat-row *matRowDef="let customerListElement; columns: displayedColumns" />
-  <div *matNoDataRow>No data found</div>
+  <div *matNoDataRow role="status">No data found</div>
 </table>
-<mat-paginator pageIndex="0" pageSize="20" [pageSizeOptions]="[20, 40, 60]" />
+<mat-paginator aria-label="Select customer page" pageIndex="0" pageSize="20" [pageSizeOptions]="[20, 40, 60]" />

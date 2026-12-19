@@ -30,6 +30,7 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import ee.geckosolutions.mra.token.application.OAuth2GrantTypes;
 import ee.geckosolutions.mra.token.application.port.AccessTokenRepository;
 import ee.geckosolutions.mra.token.application.port.RefreshTokenRepository;
 import ee.geckosolutions.mra.token.test.AbstractWebIntegrationTest;

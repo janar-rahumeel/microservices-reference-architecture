@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, Signal } from '@angular/core';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatCardModule } from '@angular/material/card';
 import { JsonPipe } from '@angular/common';
@@ -11,13 +11,6 @@ import { AuthService } from '@core/auth/auth.service';
     imports: [JsonPipe, MatCardModule, MatDividerModule],
 })
 export class AuthenticationComponent {
-    private readonly authService: AuthService = inject(AuthService);
-
-    public get isLoggedIn(): boolean {
-        return this.authService.isLoggedIn;
-    }
-
-    public get token(): unknown {
-        return this.authService.token;
-    }
+    private readonly isLoggedIn: Signal<boolean> = inject(AuthService).isLoggedIn;
+    private readonly token: Signal<unknown> = inject(AuthService).token;
 }

@@ -16,8 +16,8 @@ export class AppComponent implements OnInit {
     private readonly notificationService: NotificationService = inject(NotificationService);
 
     public ngOnInit(): void {
-        this.errorService.globalErrors$.pipe(debounceTime(2000)).subscribe((error: ApiError): void => {
-            const message: string = `[${error.id ?? 'UNKNOWN'}] ${error.message}`;
+        this.errorService.globalErrors$.pipe(debounceTime(2000)).subscribe((apiError: ApiError): void => {
+            const message: string = `[${apiError.id ?? 'UNKNOWN'}] ${apiError.message}`;
             this.notificationService.onError(message);
         });
     }

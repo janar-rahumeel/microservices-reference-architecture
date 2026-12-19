@@ -59,9 +59,9 @@ public class PostgresUserRepository implements UserRepository {
         return toDomain(userJpaRepository.saveAndFlush(userEntity));
     }
 
-    private static User toDomain(UserEntity user) {
-        Set<Role> roles = user.getRoles().stream().map(PostgresRoleRepository::toDomain).collect(Collectors.toSet());
-        return new User(user.getId(), user.isEnabled(), roles);
+    private static User toDomain(UserEntity userEntity) {
+        Set<Role> roles = userEntity.getRoles().stream().map(PostgresRoleRepository::toDomain).collect(Collectors.toSet());
+        return new User(userEntity.getId(), userEntity.isEnabled(), roles);
     }
 
 }

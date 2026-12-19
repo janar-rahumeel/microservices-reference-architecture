@@ -6,12 +6,12 @@
         <mat-card-content>
             <p>
                 <strong>Authenticated:</strong>
-                {{ isLoggedIn }}
+                {{ isLoggedIn() }}
             </p>
-            @if (isLoggedIn) {
+            @if (isLoggedIn()) {
             <mat-divider></mat-divider>
             <h3>Access Token (decoded)</h3>
-            <pre>{{ token | json }}</pre>
+            <pre>{{ token() | json }}</pre>
             }
         </mat-card-content>
     </mat-card>

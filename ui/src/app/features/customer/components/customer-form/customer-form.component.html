@@ -1,41 +1,41 @@
-<section>
-    <h3 class="section-title">Customer details</h3>
-    <form [formGroup]="entityForm()">
+<section aria-labelledby="customer-details-title">
+    <h3 id="customer-details-title" class="section-title">Customer details</h3>
+    <form [formRoot]="entityForm">
         <mat-form-field [style.width.%]="50" style="display: flex">
             <mat-label>Type</mat-label>
-            <mat-select #typeMatSelect formControlName="type" [value]="selectedType()">
-                @for (type of types(); track type) {
+            <mat-select [formField]="entityForm.type">
+                @for (type of types; track type) {
                 <mat-option [value]="type">{{ type }}</mat-option>
                 }
             </mat-select>
-            <mat-error mraFormControlName="type"/>
+            <mat-error [mraFieldError]="entityForm.type"/>
         </mat-form-field>
         @if (isPersonFieldsVisible()) {
         <mat-form-field [style.width.%]="100">
             <mat-label>First Name</mat-label>
-            <input matInput formControlName="firstName"/>
-            <mat-error mraFormControlName="firstName"/>
+            <input matInput [formField]="entityForm.firstName" autocomplete="given-name"/>
+            <mat-error [mraFieldError]="entityForm.firstName"/>
         </mat-form-field>
         <mat-form-field [style.width.%]="100">
             <mat-label>Last Name</mat-label>
-            <input matInput formControlName="lastName"/>
-            <mat-error mraFormControlName="lastName"/>
+            <input matInput [formField]="entityForm.lastName" autocomplete="family-name"/>
+            <mat-error [mraFieldError]="entityForm.lastName"/>
         </mat-form-field>
         <mat-form-field [style.width.%]="100">
             <mat-label>Personal Identification Code</mat-label>
-            <input matInput formControlName="personalIdentificationCode"/>
-            <mat-error mraFormControlName="personalIdentificationCode"/>
+            <input matInput [formField]="entityForm.personalIdentificationCode"/>
+            <mat-error [mraFieldError]="entityForm.personalIdentificationCode"/>
         </mat-form-field>
         } @else {
         <mat-form-field [style.width.%]="100">
             <mat-label>Name</mat-label>
-            <input matInput formControlName="name"/>
-            <mat-error mraFormControlName="name"/>
+            <input matInput [formField]="entityForm.name" autocomplete="organization"/>
+            <mat-error [mraFieldError]="entityForm.name"/>
         </mat-form-field>
         <mat-form-field [style.width.%]="100">
             <mat-label>Registration Code</mat-label>
-            <input matInput formControlName="registrationCode"/>
-            <mat-error mraFormControlName="registrationCode"/>
+            <input matInput [formField]="entityForm.registrationCode"/>
+            <mat-error [mraFieldError]="entityForm.registrationCode"/>
         </mat-form-field>
         }
     </form>

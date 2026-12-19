@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { PageResponse } from '@core/models/page-response.model';
@@ -14,7 +14,7 @@ import {
     NewCustomerAddress,
 } from '../models/customer.model';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class CustomerRepository {
     private static readonly BASE_URL: string = `${environment.apiUrl}/api/v2/customers`;
 
@@ -49,8 +49,8 @@ export class CustomerRepository {
         return this.httpClient.post<Customer>(CustomerRepository.BASE_URL, newCustomer);
     }
 
-    public update(id: string, customer: NewCustomer): Observable<Customer> {
-        return this.httpClient.put<Customer>(`${CustomerRepository.BASE_URL}/${id}`, customer);
+    public update(id: string, newCustomer: NewCustomer): Observable<Customer> {
+        return this.httpClient.put<Customer>(`${CustomerRepository.BASE_URL}/${id}`, newCustomer);
     }
 
     public delete(id: string): Observable<unknown> {

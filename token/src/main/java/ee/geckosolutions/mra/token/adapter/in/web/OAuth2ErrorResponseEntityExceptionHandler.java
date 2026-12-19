@@ -18,6 +18,7 @@
 package ee.geckosolutions.mra.token.adapter.in.web;
 
 import ee.geckosolutions.mra.token.adapter.out.api.dto.OAuth2ErrorV1;
+import ee.geckosolutions.mra.token.application.OAuth2ErrorCodes;
 import ee.geckosolutions.mra.token.application.exception.InvalidRefreshTokenException;
 
 import lombok.extern.slf4j.Slf4j;
