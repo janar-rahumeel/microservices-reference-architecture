@@ -8,6 +8,7 @@ The setup uses a single wildcard certificate for the following demo domains:
 * `https://api.mra.local`
 * `https://kc.mra.local`
 * `https://feature.mra.local`
+* `https://registry.mra.local`
 
 ## 1. Install Smallstep
 
@@ -83,6 +84,7 @@ Add the following entries:
 127.0.0.1 api.mra.local
 127.0.0.1 kc.mra.local
 127.0.0.1 feature.mra.local
+127.0.0.1 registry.mra.local
 ```
 
 ## 7. Trust the CA in Windows
@@ -110,6 +112,8 @@ root_ca.crt
 ```
 
 After importing, browsers that use the Windows certificate store (such as Chrome and Edge) will trust certificates issued by this CA
+
+Docker Desktop also trusts the Windows certificate store when it pushes to or pulls from the Harbor registry. Restart Docker Desktop after importing the CA
 
 # Security Notes
 

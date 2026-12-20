@@ -368,7 +368,23 @@
       } ]
     }
   },
-  "groups" : [ ],
+  "groups" : [ {
+    "id" : "7c1d2e4f-8a3b-4c5d-9e6f-1a2b3c4d5e01",
+    "name" : "harbor-admins",
+    "path" : "/harbor-admins",
+    "subGroups" : [ ],
+    "attributes" : { },
+    "realmRoles" : [ ],
+    "clientRoles" : { }
+  }, {
+    "id" : "7c1d2e4f-8a3b-4c5d-9e6f-1a2b3c4d5e02",
+    "name" : "harbor-users",
+    "path" : "/harbor-users",
+    "subGroups" : [ ],
+    "attributes" : { },
+    "realmRoles" : [ ],
+    "clientRoles" : { }
+  } ],
   "defaultRole" : {
     "id" : "925208ff-ff08-41d4-a314-bdae66572aca",
     "name" : "default-roles-mra",
@@ -433,7 +449,7 @@
     "requiredActions" : [ ],
     "realmRoles" : [ "default-roles-mra" ],
     "notBefore" : 0,
-    "groups" : [ ]
+    "groups" : [ "/harbor-admins" ]
   }, {
     "id" : "2405215e-da70-4fcf-8c78-b45b7dafd705",
     "username" : "service-account-mra-api",
@@ -694,6 +710,67 @@
       "dpop.bound.access.tokens" : "false"
     },
     "authenticationFlowBindingOverrides" : { },
+    "fullScopeAllowed" : true,
+    "nodeReRegistrationTimeout" : -1,
+    "defaultClientScopes" : [ "web-origins", "acr", "roles", "profile", "basic", "email" ],
+    "optionalClientScopes" : [ "address", "phone", "offline_access", "organization", "microprofile-jwt" ]
+  }, {
+    "id" : "3e8b5a21-6c4d-4f7e-a9b0-2d1c8e7f6a35",
+    "clientId" : "mra-harbor",
+    "name" : "",
+    "description" : "Harbor container registry",
+    "rootUrl" : "",
+    "adminUrl" : "",
+    "baseUrl" : "https://registry.mra.local:8443",
+    "surrogateAuthRequired" : false,
+    "enabled" : true,
+    "alwaysDisplayInConsole" : false,
+    "clientAuthenticatorType" : "client-secret",
+    "secret" : "mra-harbor-secret",
+    "redirectUris" : [ "https://registry.mra.local:8443/c/oidc/callback" ],
+    "webOrigins" : [ "https://registry.mra.local:8443" ],
+    "notBefore" : 0,
+    "bearerOnly" : false,
+    "consentRequired" : false,
+    "standardFlowEnabled" : true,
+    "implicitFlowEnabled" : false,
+    "directAccessGrantsEnabled" : false,
+    "serviceAccountsEnabled" : false,
+    "publicClient" : false,
+    "frontchannelLogout" : true,
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "logout.confirmation.enabled" : "false",
+      "realm_client" : "false",
+      "oidc.ciba.grant.enabled" : "false",
+      "backchannel.logout.session.required" : "true",
+      "oauth2.jwt.authorization.grant.enabled" : "false",
+      "standard.token.exchange.enabled" : "false",
+      "frontchannel.logout.session.required" : "true",
+      "post.logout.redirect.uris" : "https://registry.mra.local:8443/*",
+      "oauth2.device.authorization.grant.enabled" : "false",
+      "display.on.consent.screen" : "false",
+      "pkce.code.challenge.method" : "S256",
+      "backchannel.logout.revoke.offline.tokens" : "false",
+      "dpop.bound.access.tokens" : "false"
+    },
+    "authenticationFlowBindingOverrides" : { },
+    "protocolMappers" : [ {
+      "id" : "9a4f6b2c-1d3e-4a5b-8c7d-0e9f1a2b3c46",
+      "name" : "groups",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-group-membership-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "full.path" : "false",
+        "introspection.token.claim" : "true",
+        "userinfo.token.claim" : "true",
+        "id.token.claim" : "true",
+        "lightweight.claim" : "false",
+        "access.token.claim" : "true",
+        "claim.name" : "groups"
+      }
+    } ],
     "fullScopeAllowed" : true,
     "nodeReRegistrationTimeout" : -1,
     "defaultClientScopes" : [ "web-origins", "acr", "roles", "profile", "basic", "email" ],
