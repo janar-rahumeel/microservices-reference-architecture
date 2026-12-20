@@ -125,6 +125,30 @@ model {
 
 
     //
+    // Delivery
+    //
+
+    system delivery "Delivery Platform" {
+
+      service harbor "Harbor" {
+        description "Container registry the MRA images are pushed to and deployed from"
+      }
+
+      service trivy "Trivy" {
+        description "Vulnerability scanner and SBOM generator; images with High or Critical findings cannot be pulled"
+      }
+
+      database harborDatabase "Harbor PostgreSQL" {
+        description "Registry metadata"
+        icon tech:postgresql
+      }
+
+      harbor -> trivy "Scans on push and daily, SBOMs on push"
+      harbor -> harborDatabase "Registry metadata"
+    }
+
+
+    //
     // Messaging
     //
 
@@ -251,6 +275,8 @@ model {
 
   platform.edge.traefik -> platform.identity.keycloak "HTTP (login)"
 
+  platform.edge.traefik -> platform.delivery.harbor "HTTP (registry, portal)"
+
 
   //
   // Identity
@@ -265,6 +291,8 @@ model {
   platform.identity.keycloak -> mra.feature "Authentication tokens"
 
   mra.core -> platform.identity.keycloak "User provisioning (Admin API)"
+
+  platform.delivery.harbor -> platform.identity.keycloak "OIDC login (harbor-admins, harbor-users)"
 
 
   //
@@ -384,6 +412,7 @@ views {
     include platform.*
     include platform.edge.*
     include platform.identity.*
+    include platform.delivery.*
     include platform.database.*
     include platform.messaging.*
     include platform.observability.*
@@ -404,6 +433,7 @@ views {
     include platform.*
     include platform.edge.*
     include platform.identity.*
+    include platform.delivery.*
     include platform.database.*
     include platform.messaging.*
     include platform.observability.*

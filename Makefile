@@ -1,10 +1,12 @@
 APPLICATIONS := gateway core feature worker token
-IMAGE_REGISTRY ?=
+IMAGE_REGISTRY ?= registry.mra.local:8443/
 IMAGE_TAG ?= $(shell git rev-parse --short HEAD)
+HARBOR_ROBOT_USERNAME ?= robot_mra+ci
+HARBOR_ROBOT_SECRET ?= Robot-secret-1
 export MRA_IMAGE_REGISTRY = $(IMAGE_REGISTRY)
 export MRA_IMAGE_TAG = $(IMAGE_TAG)
 
-.PHONY: build-images deploy-applications
+.PHONY: build-images push-images release-images registry-login deploy-applications
 
 deploy-keycloak-db:
 	docker compose -f ./etc/docker/docker-compose.yaml up keycloak-db -d
@@ -47,6 +49,9 @@ deploy-redis-experimental:
 
 deploy-mra-db:
 	docker compose -f ./etc/docker/docker-compose.yaml up mra-db -d
+
+deploy-harbor:
+	docker compose -f ./etc/docker/docker-compose.yaml up harbor-setup harbor-portal harbor-jobservice harbor-registryctl harbor-trivy -d
 
 start-ui:
 	$(MAKE) -C ui start
@@ -91,11 +96,23 @@ image-ui:
 
 build-images: package-applications package-ui $(addprefix image-,$(APPLICATIONS)) image-ui
 
+registry-login:
+	echo $(HARBOR_ROBOT_SECRET)| docker login $(IMAGE_REGISTRY:/=) -u $(HARBOR_ROBOT_USERNAME) --password-stdin
+
+push-%:
+	docker push $(IMAGE_REGISTRY)mra/$*:$(IMAGE_TAG)
+	docker push $(IMAGE_REGISTRY)mra/$*:latest
+
+push-images: registry-login $(addprefix push-,$(APPLICATIONS)) push-ui
+
+release-images: build-images
+	$(MAKE) push-images
+
 deploy-applications:
-	docker compose -f ./etc/docker/docker-compose.yaml up gateway core feature worker ui -d
+	docker compose -f ./etc/docker/docker-compose.yaml up gateway core feature worker ui --pull always -d
 
 deploy-token-experimental:
-	docker compose -f ./etc/docker/docker-compose.yaml up token-experimental -d
+	docker compose -f ./etc/docker/docker-compose.yaml up token-experimental --pull always -d
 
 start-c4:
 	docker compose -f ./etc/docker/docker-compose.yaml up likec4 -d

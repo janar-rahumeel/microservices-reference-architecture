@@ -24,6 +24,21 @@ http:
         - websecure
       service: feature
       tls: {}
+    harbor-core:
+      rule: >
+        Host(`registry.mra.local`) && (
+        PathPrefix(`/api/`) || PathPrefix(`/c/`) || PathPrefix(`/v2/`) ||
+        (PathPrefix(`/service/`) && !PathPrefix(`/service/notifications`)))
+      entryPoints:
+        - websecure
+      service: harbor-core
+      tls: {}
+    harbor-portal:
+      rule: "Host(`registry.mra.local`)"
+      entryPoints:
+        - websecure
+      service: harbor-portal
+      tls: {}
 
   serversTransports:
     internal-tls:
@@ -49,3 +64,11 @@ http:
       loadBalancer:
         servers:
           - url: "http://ui.mra.local:8080"
+    harbor-core:
+      loadBalancer:
+        servers:
+          - url: "http://harbor-core:8080"
+    harbor-portal:
+      loadBalancer:
+        servers:
+          - url: "http://harbor-portal:8080"

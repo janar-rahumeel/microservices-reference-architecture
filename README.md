@@ -1,9 +1,13 @@
 # Microservices Reference Architecture (Work in Progress)
 
 Reference implementation of a production-ready microservices
-architecture demonstrating best practices, event-driven communication,
-service integration patterns, and observability. Services are
-implemented with Spring Boot and communicate via RabbitMQ
+architecture. Spring Boot services follow hexagonal architecture and
+domain-driven design. An Angular SPA calls them through an API gateway
+behind Traefik and authenticates against Keycloak via OIDC. Services
+talk to each other over versioned REST APIs (HTTP service clients) and
+publish domain events via RabbitMQ. The setup also covers
+centralized feature flags (Togglz), observability (Grafana stack, Elastic)
+and a Harbor container registry with Trivy vulnerability scanning
 
 ## Local Environment Setup
 
@@ -13,7 +17,7 @@ service configuration
 
 ### 🔐 Security & TLS
 
-[Local TLS Setup](etc/local-tls-setup.md) - Step CA setup, local certificate authority, and HTTPS configuration for all services
+[Local TLS Setup](etc/docs/local-tls-setup.md) - Step CA setup, local certificate authority, and HTTPS configuration for all services
 
 > ⚠️ **Demo vs. PRODUCTION Security Considerations**
 >
@@ -42,6 +46,7 @@ The configured local domains include:
 * `https://api.mra.local:8443` → API Gateway
 * `https://kc.mra.local:8443` → Keycloak
 * `https://feature.mra.local:8443` → Togglz Console
+* `https://registry.mra.local:8443` → Harbor container registry
 
 ### 🔑 Identity & Authentication
 
@@ -54,6 +59,18 @@ make deploy-keycloak
 
 URL: https://kc.mra.local:8443 (credentials mra:mra123)
 
+### 📦 Container Registry (Harbor + Trivy)
+
+Harbor is the private container registry for the MRA images. Trivy scans every pushed image and generates its SBOM; images with **High** or **Critical** vulnerabilities cannot be pulled
+
+Start Harbor:
+
+```bash
+make deploy-harbor
+```
+
+URL: https://registry.mra.local:8443 (login via Keycloak mra-demo:mra-demo, local fallback admin:mra123)
+
 ### 🐘 Database
 
 Start PostgreSQL (credentials mra:mra123):
@@ -64,6 +81,8 @@ make deploy-mra-db
 
 ### 🐇 Messaging (RabbitMQ)
 
+RabbitMQ provides asynchronous communication between microservices. Services publish and consume domain events using exchanges and routing keys, enabling reliable, loosely coupled, event-driven workflows
+
 Start RabbitMQ:
 
 ``` bash
@@ -71,10 +90,6 @@ make deploy-rabbitmq
 ```
 
 Management UI: http://localhost:15672
-
-RabbitMQ provides asynchronous communication between microservices.
-Services publish and consume domain events using exchanges and routing
-keys, enabling reliable, loosely coupled, event-driven workflows
 
 ### 📈 Observability
 
@@ -125,9 +140,11 @@ Elastic Agent collects Spring Boot ECS-structured application logs and forwards 
 ### 🧩 Build & Start Applications
 
 ``` bash
-make build-images
+make release-images
 make deploy-applications
 ```
+
+> ⚠️ **Warning:** Release builds the images and pushes them to Harbor. Deployment always pulls the images from Harbor, so wait for the Trivy scan of a fresh push to finish first
 
 #### UI
 

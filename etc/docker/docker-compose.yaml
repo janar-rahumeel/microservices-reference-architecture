@@ -10,6 +10,12 @@ x-app: &app
     co.elastic.logs.enabled: "true"
     co.elastic.logs.integration: "standard"
 
+x-harbor: &harbor
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
 x-app-environment: &app-environment
   MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://tempo:4317
 
@@ -396,6 +402,233 @@ services:
       - mra-data
       - identity-data
 
+  # Harbor components run as uid 10000, but fresh volumes take the root ownership of the image mount points
+  harbor-volumes:
+    image: busybox:1.38.0
+    volumes:
+      - harbor-registry-data:/harbor/registry
+      - harbor-jobservice-data:/harbor/jobservice
+      - harbor-trivy-data:/harbor/trivy
+    command: chown -R 10000:10000 /harbor/registry /harbor/jobservice /harbor/trivy
+    restart: "no"
+    network_mode: none
+
+  harbor-db:
+    image: postgres:18.6-alpine
+    environment:
+      POSTGRES_DB: harbor
+      POSTGRES_USER: harbor
+      POSTGRES_PASSWORD: harbor-secret
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -h localhost -U harbor -d harbor" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - postgres-harbor-data:/var/lib/postgresql
+    networks:
+      - registry
+
+  harbor-redis:
+    image: redis:8.10-alpine
+    volumes:
+      - redis-harbor-data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - registry
+
+  harbor-registry:
+    <<: *harbor
+    image: goharbor/registry-photon:v2.16.0
+    depends_on:
+      harbor-volumes:
+        condition: service_completed_successfully
+      harbor-redis:
+        condition: service_healthy
+    volumes:
+      - ./config/harbor/registry:/etc/registry:ro
+      - harbor-registry-data:/storage
+    networks:
+      - registry
+
+  harbor-registryctl:
+    <<: *harbor
+    image: goharbor/harbor-registryctl:v2.16.0
+    depends_on:
+      harbor-volumes:
+        condition: service_completed_successfully
+      harbor-registry:
+        condition: service_started
+    environment:
+      CORE_SECRET: core-secret
+      JOBSERVICE_SECRET: jobservice-secret
+    volumes:
+      - ./config/harbor/registry:/etc/registry:ro
+      - ./config/harbor/registryctl/config.yml:/etc/registryctl/config.yml:ro
+      - harbor-registry-data:/storage
+    networks:
+      - registry
+
+  harbor-core:
+    <<: *harbor
+    image: goharbor/harbor-core:v2.16.0
+    depends_on:
+      harbor-db:
+        condition: service_healthy
+      harbor-redis:
+        condition: service_healthy
+      harbor-registry:
+        condition: service_started
+    environment:
+      CONFIG_PATH: /etc/core/app.conf
+      CORE_SECRET: core-secret
+      CORE_URL: http://harbor-core:8080
+      CORE_LOCAL_URL: http://127.0.0.1:8080
+      DATABASE_TYPE: postgresql
+      EXT_ENDPOINT: https://registry.mra.local:8443
+      HARBOR_ADMIN_PASSWORD: mra123
+      JOBSERVICE_SECRET: jobservice-secret
+      JOBSERVICE_URL: http://harbor-jobservice:8080
+      LOG_LEVEL: info
+      MAX_JOB_WORKERS: 10
+      PORT: 8080
+      PORTAL_URL: http://harbor-portal:8080
+      POSTGRESQL_HOST: harbor-db
+      POSTGRESQL_PORT: 5432
+      POSTGRESQL_DATABASE: harbor
+      POSTGRESQL_USERNAME: harbor
+      POSTGRESQL_PASSWORD: harbor-secret
+      POSTGRESQL_SSLMODE: disable
+      POSTGRESQL_MAX_IDLE_CONNS: 2
+      POSTGRESQL_MAX_OPEN_CONNS: 0
+      POSTGRESQL_CONN_MAX_LIFETIME: 5m
+      POSTGRESQL_CONN_MAX_IDLE_TIME: 0
+      QUOTA_UPDATE_PROVIDER: db
+      READ_ONLY: "false"
+      REGISTRY_URL: http://harbor-registry:5000
+      REGISTRY_CONTROLLER_URL: http://harbor-registryctl:8080
+      REGISTRY_CREDENTIAL_USERNAME: registry
+      REGISTRY_CREDENTIAL_PASSWORD: registry-secret
+      REGISTRY_STORAGE_PROVIDER_NAME: filesystem
+      ROBOT_SCANNER_NAME_PREFIX: scanner
+      TOKEN_SERVICE_URL: http://harbor-core:8080/service/token
+      TRIVY_ADAPTER_URL: http://harbor-trivy:8080
+      WITH_TRIVY: "true"
+      _REDIS_URL_CORE: redis://harbor-redis:6379?idle_timeout_seconds=30
+      _REDIS_URL_REG: redis://harbor-redis:6379/1?idle_timeout_seconds=30
+      # applied on every start and shown read-only in the portal
+      CONFIG_OVERWRITE_JSON: >-
+        {
+        "auth_mode": "oidc_auth",
+        "oidc_name": "Keycloak",
+        "oidc_endpoint": "https://kc.mra.local:8443/realms/mra",
+        "oidc_client_id": "mra-harbor",
+        "oidc_client_secret": "mra-harbor-secret",
+        "oidc_scope": "openid,profile,email,offline_access",
+        "oidc_user_claim": "preferred_username",
+        "oidc_groups_claim": "groups",
+        "oidc_admin_group": "harbor-admins",
+        "oidc_auto_onboard": true,
+        "oidc_verify_cert": true,
+        "robot_name_prefix": "robot_"
+        }
+    # the OIDC issuer must match the public Keycloak URL, which only Traefik on the host serves
+    extra_hosts:
+      - kc.mra.local:host-gateway
+    volumes:
+      - ./config/harbor/core/app.conf:/etc/core/app.conf:ro
+      - ./config/harbor/core/private_key.pem:/etc/core/private_key.pem:ro
+      - ./config/harbor/core/secretkey:/etc/core/key:ro
+      - ../../etc/certificate/root_ca.crt:/harbor_cust_cert/root_ca.crt:ro
+    mem_limit: 512m
+    networks:
+      - edge
+      - registry
+
+  harbor-portal:
+    <<: *harbor
+    image: goharbor/harbor-portal:v2.16.0
+    volumes:
+      - ./config/harbor/portal/nginx.conf:/etc/nginx/nginx.conf:ro
+    mem_limit: 64m
+    networks:
+      - edge
+
+  harbor-jobservice:
+    <<: *harbor
+    image: goharbor/harbor-jobservice:v2.16.0
+    depends_on:
+      harbor-volumes:
+        condition: service_completed_successfully
+      harbor-core:
+        condition: service_healthy
+    environment:
+      CORE_SECRET: core-secret
+      CORE_URL: http://harbor-core:8080
+      JOBSERVICE_SECRET: jobservice-secret
+      JOBSERVICE_WEBHOOK_JOB_MAX_RETRY: 3
+      JOBSERVICE_WEBHOOK_JOB_HTTP_CLIENT_TIMEOUT: 3
+      LOG_LEVEL: info
+      REGISTRY_URL: http://harbor-registry:5000
+      REGISTRY_CONTROLLER_URL: http://harbor-registryctl:8080
+      REGISTRY_CREDENTIAL_USERNAME: registry
+      REGISTRY_CREDENTIAL_PASSWORD: registry-secret
+    volumes:
+      - ./config/harbor/jobservice/config.yml:/etc/jobservice/config.yml:ro
+      - harbor-jobservice-data:/var/log/jobs
+    mem_limit: 256m
+    networks:
+      - registry
+
+  harbor-trivy:
+    <<: *harbor
+    image: goharbor/trivy-adapter-photon:v2.16.0
+    depends_on:
+      harbor-volumes:
+        condition: service_completed_successfully
+      harbor-redis:
+        condition: service_healthy
+    environment:
+      SCANNER_LOG_LEVEL: info
+      SCANNER_REDIS_URL: redis://harbor-redis:6379/5?idle_timeout_seconds=30
+      SCANNER_STORE_REDIS_URL: redis://harbor-redis:6379/5?idle_timeout_seconds=30
+      SCANNER_STORE_REDIS_NAMESPACE: harbor.scanner.trivy:store
+      SCANNER_JOB_QUEUE_REDIS_URL: redis://harbor-redis:6379/5?idle_timeout_seconds=30
+      SCANNER_JOB_QUEUE_REDIS_NAMESPACE: harbor.scanner.trivy:job-queue
+      SCANNER_TRIVY_CACHE_DIR: /home/scanner/.cache/trivy
+      SCANNER_TRIVY_REPORTS_DIR: /home/scanner/.cache/reports
+      SCANNER_TRIVY_VULN_TYPE: os,library
+      SCANNER_TRIVY_SEVERITY: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+      SCANNER_TRIVY_SECURITY_CHECKS: vuln
+      SCANNER_TRIVY_TIMEOUT: 5m0s
+    volumes:
+      - harbor-trivy-data:/home/scanner/.cache
+    mem_limit: 1g
+    networks:
+      - registry
+      - registry-egress
+
+  harbor-setup:
+    image: curlimages/curl:8.23.0
+    depends_on:
+      harbor-core:
+        condition: service_healthy
+    environment:
+      HARBOR_USERNAME: admin
+      HARBOR_PASSWORD: mra123
+      HARBOR_ROBOT_SECRET: Robot-secret-1
+    volumes:
+      - ./config/harbor/harbor-setup.sh:/config/setup.sh:ro
+    entrypoint: [ "/bin/sh", "/config/setup.sh" ]
+    restart: "no"
+    networks:
+      - registry
+
   gateway:
     <<: *app
     image: ${MRA_IMAGE_REGISTRY:-}mra/gateway:${MRA_IMAGE_TAG:-latest}
@@ -585,12 +818,17 @@ volumes:
   secrets:
   elasticsearch-data:
   postgres-keycloak-data:
+  postgres-harbor-data:
   postgres-mra-data:
   pgadmin-data:
   rabbitmq-data:
   tempo-data:
   grafana-data:
   redis-data:
+  redis-harbor-data:
+  harbor-registry-data:
+  harbor-jobservice-data:
+  harbor-trivy-data:
 networks:
   edge:
   identity:
@@ -602,4 +840,7 @@ networks:
   identity-data:
     internal: true
   cache:
+  registry:
+    internal: true
+  registry-egress:
   observability:
