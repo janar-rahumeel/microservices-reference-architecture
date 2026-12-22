@@ -4,7 +4,10 @@
   "license": "UNLICENSED",
   "scripts": {
     "start": "ng serve",
-    "build": "ng build"
+    "build": "ng build",
+    "test": "ng test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "private": true,
   "dependencies": {
@@ -29,6 +32,10 @@
     "@angular/cli": "~22.3.2",
     "@angular/compiler-cli": "~22.3.4",
     "@types/node": "~24.19.5",
-    "typescript": "~6.0.3"
+    "@vitest/coverage-v8": "~5.1.2",
+    "happy-dom": "~21.0.4",
+    "prettier": "~3.10.3",
+    "typescript": "~6.0.3",
+    "vitest": "~5.1.2"
   }
 }

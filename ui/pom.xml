@@ -22,6 +22,8 @@
         <!-- renovate: datasource=npm depName=npm -->
         <npm.version>11.21.3</npm.version>
         <plugin.spotless.skip>true</plugin.spotless.skip>
+        <plugin.prettier.skip>false</plugin.prettier.skip>
+        <skipTests>false</skipTests>
     </properties>
 
     <build>
@@ -48,6 +50,28 @@
                         </goals>
                         <configuration>
                             <arguments>install --force</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>check-format</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>process-resources</phase>
+                        <configuration>
+                            <arguments>run format:check</arguments>
+                            <skip>${plugin.prettier.skip}</skip>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>test-frontend</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>test</phase>
+                        <configuration>
+                            <arguments>run test -- --no-watch</arguments>
+                            <skip>${skipTests}</skip>
                         </configuration>
                     </execution>
                     <execution>

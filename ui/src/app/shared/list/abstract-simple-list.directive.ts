@@ -7,9 +7,7 @@ import { ListDataSource } from '@shared/data-access/list.data-source';
 import { SearchService } from '@shared/data-access/search-service.model';
 
 @Directive()
-export abstract class AbstractSimpleListDirective<S extends SearchService<F, E>, F, E>
-  implements AfterViewInit, SimpleListComponent<F>
-{
+export abstract class AbstractSimpleListDirective<S extends SearchService<F, E>, F, E> implements AfterViewInit, SimpleListComponent<F> {
   protected listDataSource: ListDataSource<S, F, E>;
   protected displayedColumns: string[];
 

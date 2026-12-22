@@ -16,23 +16,23 @@ import { errorInterceptor } from '@core/http/error.interceptor';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
-    providers: [
-        provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
-        provideOAuthClient(),
-        provideAnimations(),
-        provideRouter(routes, withViewTransitions()),
-        provideZonelessChangeDetection(),
-        provideTranslateService({ lang: 'en', fallbackLang: 'en' }),
-        provideTranslateHttpLoader({ prefix: '/assets/i18n/', suffix: '.json' }),
-        provideAppInitializer(async (): Promise<void> => {
-            const translateService: TranslateService = inject(TranslateService);
-            const authService: AuthService = inject(AuthService);
-            await firstValueFrom(translateService.use('en'));
-            await authService.initialize();
-        }),
-        { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'fill' } },
-        { provide: MAT_PROGRESS_BAR_DEFAULT_OPTIONS, useValue: { color: 'primary', mode: 'indeterminate' } },
-        { provide: MAT_SNACK_BAR_DEFAULT_OPTIONS, useValue: { duration: 3000 } },
-        { provide: ErrorStateMatcher, useClass: ShowOnDirtyErrorStateMatcher },
-    ],
+  providers: [
+    provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
+    provideOAuthClient(),
+    provideAnimations(),
+    provideRouter(routes, withViewTransitions()),
+    provideZonelessChangeDetection(),
+    provideTranslateService({ lang: 'en', fallbackLang: 'en' }),
+    provideTranslateHttpLoader({ prefix: '/assets/i18n/', suffix: '.json' }),
+    provideAppInitializer(async (): Promise<void> => {
+      const translateService: TranslateService = inject(TranslateService);
+      const authService: AuthService = inject(AuthService);
+      await firstValueFrom(translateService.use('en'));
+      await authService.initialize();
+    }),
+    { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'fill' } },
+    { provide: MAT_PROGRESS_BAR_DEFAULT_OPTIONS, useValue: { color: 'primary', mode: 'indeterminate' } },
+    { provide: MAT_SNACK_BAR_DEFAULT_OPTIONS, useValue: { duration: 3000 } },
+    { provide: ErrorStateMatcher, useClass: ShowOnDirtyErrorStateMatcher },
+  ],
 };

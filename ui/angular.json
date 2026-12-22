@@ -20,13 +20,8 @@
             "index": "src/index.html",
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
-            "assets": [
-              "src/favicon.ico",
-              "src/assets"
-            ],
-            "styles": [
-              "src/styles/styles.scss"
-            ]
+            "assets": ["src/favicon.ico", "src/assets"],
+            "styles": ["src/styles/styles.scss"]
           },
           "configurations": {
             "production": {
@@ -70,9 +65,15 @@
           "options": {
             "buildTarget": "mra:build",
             "host": "0.0.0.0",
-            "allowedHosts": [
-              "ui.mra.local"
-            ]
+            "allowedHosts": ["ui.mra.local"]
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "runnerConfig": "vitest.config.mts",
+            "coverageInclude": ["src/app/**/*.ts"],
+            "coverageThresholds": { "lines": 80 }
           }
         }
       }
