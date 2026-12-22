@@ -54,7 +54,11 @@ export class ErrorService {
       fieldErrorMessages[fieldError.field] = this.translateErrorCode(fieldError.code, fieldError.parameters);
     }
     if (Object.keys(fieldErrorMessages).length === 0) {
-      fieldErrorMessages['general'] = this.translateErrorCode(apiError?.errorCode ?? '', undefined, apiError?.message ?? 'Unprocessable request');
+      fieldErrorMessages['general'] = this.translateErrorCode(
+        apiError?.errorCode ?? '',
+        undefined,
+        apiError?.message ?? 'Unprocessable request',
+      );
     }
     return fieldErrorMessages;
   }

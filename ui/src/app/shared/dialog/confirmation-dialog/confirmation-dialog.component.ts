@@ -29,14 +29,12 @@ export class ConfirmationDialogComponent {
     inject<MatDialogRef<ConfirmationDialogComponent>>(MatDialogRef);
 
   public constructor() {
-    this.errorService.entityFieldValidationErrors$
-      .pipe(takeUntilDestroyed())
-      .subscribe((fieldErrorMessages: FieldErrorMessages): void => {
-        const generalErrorMessage: string | undefined = fieldErrorMessages['general'];
-        if (generalErrorMessage) {
-          this.notificationService.onError(generalErrorMessage);
-        }
-      });
+    this.errorService.entityFieldValidationErrors$.pipe(takeUntilDestroyed()).subscribe((fieldErrorMessages: FieldErrorMessages): void => {
+      const generalErrorMessage: string | undefined = fieldErrorMessages['general'];
+      if (generalErrorMessage) {
+        this.notificationService.onError(generalErrorMessage);
+      }
+    });
   }
 
   private onActionButtonClicked(): void {

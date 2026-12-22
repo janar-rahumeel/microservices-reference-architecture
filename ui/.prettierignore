@@ -1,0 +1,4 @@
+.claude/
+target/
+package-lock.json
+skills-lock.json

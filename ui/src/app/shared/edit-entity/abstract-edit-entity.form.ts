@@ -15,8 +15,7 @@ export abstract class AbstractEditEntityForm<
   },
   I,
   M extends object,
-> implements EditEntityComponent<E, I>
-{
+> implements EditEntityComponent<E, I> {
   public readonly generalErrorMessage: Signal<string | null> = computed((): string | null => this.generalErrorMessageSignal());
   public readonly formTitle: Signal<string> = computed((): string => `${this.getTitle()} (${this.id() === undefined ? 'New' : 'Edit'})`);
 

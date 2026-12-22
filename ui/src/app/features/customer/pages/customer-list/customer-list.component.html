@@ -12,7 +12,14 @@
     </button>
   </mat-toolbar-row>
 </mat-toolbar>
-<table mat-table aria-label="Customers" [dataSource]="listDataSource" matSort matSortActive="name" matSortDirection="asc" matSortDisableClear="true">
+<table
+  mat-table
+  aria-label="Customers"
+  [dataSource]="listDataSource"
+  matSort
+  matSortActive="name"
+  matSortDirection="asc"
+  matSortDisableClear="true">
   <ng-container matColumnDef="id">
     <mat-header-cell *matHeaderCellDef></mat-header-cell>
     <mat-cell *matCellDef="let customerListElement">{{ customerListElement.id }}</mat-cell>
@@ -33,10 +40,22 @@
     <mat-header-cell *matHeaderCellDef>Actions</mat-header-cell>
     <mat-cell *matCellDef="let customerListElement">
       <mat-toolbar-row>
-        <button mat-icon-button type="button" matTooltip="Edit" class="mat-primary" [attr.aria-label]="'Edit ' + customerListElement.name" (click)="onEditButtonClicked(customerListElement)">
+        <button
+          mat-icon-button
+          type="button"
+          matTooltip="Edit"
+          class="mat-primary"
+          [attr.aria-label]="'Edit ' + customerListElement.name"
+          (click)="onEditButtonClicked(customerListElement)">
           <mat-icon>edit</mat-icon>
         </button>
-        <button mat-icon-button type="button" matTooltip="Delete" class="mat-primary" [attr.aria-label]="'Delete ' + customerListElement.name" (click)="onDeleteButtonClicked(customerListElement)">
+        <button
+          mat-icon-button
+          type="button"
+          matTooltip="Delete"
+          class="mat-primary"
+          [attr.aria-label]="'Delete ' + customerListElement.name"
+          (click)="onDeleteButtonClicked(customerListElement)">
           <mat-icon>delete</mat-icon>
         </button>
       </mat-toolbar-row>
@@ -44,6 +63,6 @@
   </ng-container>
   <mat-header-row *matHeaderRowDef="displayedColumns" />
   <mat-row *matRowDef="let customerListElement; columns: displayedColumns" />
-  <div *matNoDataRow role="status">No data found</div>
+  <div *matNoDataRow><span role="status">No data found</span></div>
 </table>
 <mat-paginator aria-label="Select customer page" pageIndex="0" pageSize="20" [pageSizeOptions]="[20, 40, 60]" />
