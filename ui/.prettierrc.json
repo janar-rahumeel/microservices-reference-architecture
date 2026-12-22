@@ -6,6 +6,5 @@
   "bracketSpacing": true,
   "arrowParens": "avoid",
   "bracketSameLine": true,
-  "printWidth": 140,
-  "endOfLine": "auto"
+  "printWidth": 140
 }

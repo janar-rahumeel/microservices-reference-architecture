@@ -75,7 +75,7 @@ package-applications:
 	mvnw -pl gateway,core,feature,worker,token -am package -DskipTests -Dplugin.spotless.skip=true
 
 package-ui:
-	mvnw -pl ui -am package -DskipTests
+	mvnw -pl ui -am package -DskipTests -Dplugin.prettier.skip=true
 
 image-%:
 	docker build \
