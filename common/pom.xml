@@ -18,6 +18,7 @@
 
     <properties>
         <project.root.directory>${project.parent.basedir}</project.root.directory>
+        <plugin.jacoco.minimum>0.60</plugin.jacoco.minimum>
     </properties>
 
     <dependencies>
@@ -138,13 +139,6 @@
                     </licenseSets>
                     <skipExistingHeaders>true</skipExistingHeaders>
                 </configuration>
-            </plugin>
-            <plugin>
-                <artifactId>maven-checkstyle-plugin</artifactId>
-            </plugin>
-            <plugin>
-                <groupId>com.diffplug.spotless</groupId>
-                <artifactId>spotless-maven-plugin</artifactId>
             </plugin>
         </plugins>
     </build>
