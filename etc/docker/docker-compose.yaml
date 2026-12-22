@@ -34,7 +34,7 @@ x-app-tls-server: &app-tls-server
 services:
 
   traefik:
-    image: traefik:v3.7.17
+    image: traefik:v3.7.17@sha256:f4bb143d1135a579b630ed491e17ec50f6f7c9c6a30585ff3d385471d2a86f5a
     ports:
       - "8443:443"
     volumes:
@@ -57,7 +57,7 @@ services:
       - edge
 
   traefik-experimental:
-    image: traefik:v3.7.17
+    image: traefik:v3.7.17@sha256:f4bb143d1135a579b630ed491e17ec50f6f7c9c6a30585ff3d385471d2a86f5a
     ports:
       - "8443:443"
     volumes:
@@ -80,7 +80,7 @@ services:
       - edge
 
   redis-experimental:
-    image: redis:8.10-alpine
+    image: redis:8.10-alpine@sha256:2a58d42216369bf49c5054fd0c6dd01586c1805f84af3ec93a3bcb88f8d119cd
     volumes:
       - redis-data:/data
     command: redis-server --appendonly yes
@@ -93,7 +93,7 @@ services:
       - cache
 
   keycloak-db:
-    image: postgres:18.6-alpine
+    image: postgres:18.6-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
     environment:
       POSTGRES_DB: keycloak
       POSTGRES_USER: keycloak
@@ -104,7 +104,7 @@ services:
       - identity-data
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8
+    image: quay.io/keycloak/keycloak:26.8@sha256:2fb894a2f22d48cecaf538fa7c552e6cbd8958dbd4f39f5c2718fbdf37778b17
     depends_on:
       - keycloak-db
     environment:
@@ -128,7 +128,7 @@ services:
       - identity-data
 
   rabbitmq:
-    image: rabbitmq:4.3-management-alpine
+    image: rabbitmq:4.3-management-alpine@sha256:3674bd227fb0f710a1b3808eabd57d29d0f36afcb592781b9cbcfdee9871c204
     ports:
       - "5671:5671"
       - "15672:15672"
@@ -151,7 +151,7 @@ services:
           - rabbitmq.mra.local
 
   blackbox:
-    image: prom/blackbox-exporter:v0.29.1-distroless
+    image: prom/blackbox-exporter:v0.29.1-distroless@sha256:4d6d2d50ecabf3a0b10e8f6f5c4b14fc0c2326dcc2f7fe161668de722d5bf61e
     ports:
       - "9115:9115"
     volumes:
@@ -160,7 +160,7 @@ services:
       - observability
 
   prometheus:
-    image: prom/prometheus:v3.16.0-distroless
+    image: prom/prometheus:v3.16.0-distroless@sha256:e8b8fb0e336fe0affce6f9ea347b11d24975465fd3ba8119420186679c3efd5f
     depends_on:
       - blackbox
     ports:
@@ -186,7 +186,7 @@ services:
       - observability
 
   grafana:
-    image: grafana/grafana:13.3.0-distroless-slim
+    image: grafana/grafana:13.3.0-distroless-slim@sha256:5cdd2ce488651f2ee77cac254a4d58b7009b42b68378102241c25caca7d21944
     depends_on:
       - prometheus
       - tempo
@@ -202,7 +202,7 @@ services:
       - observability
 
   elasticsearch:
-    image: elastic/elasticsearch:9.5.6
+    image: elastic/elasticsearch:9.5.6@sha256:79b4f1de4c15e6eca824723086a51e5934406d614d410cc11be77748cafac537
     environment:
       ES_SETTING_DISCOVERY_TYPE: single-node
       ES_SETTING_XPACK_SECURITY_ENABLED: true
@@ -226,7 +226,7 @@ services:
       - observability
 
   elasticsearch-setup:
-    image: curlimages/curl:8.23.0
+    image: curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
     depends_on:
       elasticsearch:
         condition: service_healthy
@@ -247,7 +247,7 @@ services:
       - observability
 
   kibana:
-    image: elastic/kibana:9.5.6
+    image: elastic/kibana:9.5.6@sha256:c7ed45da5c3cfea020fc6c99ce027f4d21d19dab330379c5115d5eb95f6ecebc
     depends_on:
       elasticsearch-setup:
         condition: service_completed_successfully
@@ -275,7 +275,7 @@ services:
       - observability
 
   kibana-setup:
-    image: curlimages/curl:8.23.0
+    image: curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
     depends_on:
       kibana:
         condition: service_healthy
@@ -291,7 +291,7 @@ services:
       - observability
 
   elastic-fleet-setup:
-    image: curlimages/curl:8.23.0
+    image: curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
     depends_on:
       kibana-setup:
         condition: service_completed_successfully
@@ -310,7 +310,7 @@ services:
       - observability
 
   elastic-fleet:
-    image: elastic/elastic-agent:9.5.6
+    image: elastic/elastic-agent:9.5.6@sha256:0852ec96b475d64a70d28644c4d898bd2c913d9962b3323998aa77f27e5393e5
     depends_on:
       elastic-fleet-setup:
         condition: service_completed_successfully
@@ -336,7 +336,7 @@ services:
           - fleet.mra.local
 
   elastic-agent:
-    image: elastic/elastic-agent:9.5.6
+    image: elastic/elastic-agent:9.5.6@sha256:0852ec96b475d64a70d28644c4d898bd2c913d9962b3323998aa77f27e5393e5
     depends_on:
       elastic-fleet:
         condition: service_started
@@ -360,7 +360,7 @@ services:
       - observability
 
   mra-db:
-    image: postgres:18.6-alpine
+    image: postgres:18.6-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
     ports:
       - "127.0.0.1:5432:5432"
     environment:
@@ -380,7 +380,7 @@ services:
       - mra-data
 
   pgadmin:
-    image: dpage/pgadmin4:9.19
+    image: dpage/pgadmin4:9.19@sha256:3591b3d02910dcd817dec6fcaa681c278ba6966945283dd0ea0042731c330c83
     depends_on:
       - mra-db
       - keycloak-db
@@ -404,7 +404,7 @@ services:
 
   # Harbor components run as uid 10000, but fresh volumes take the root ownership of the image mount points
   harbor-volumes:
-    image: busybox:1.38.0
+    image: busybox:1.38.0@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
     volumes:
       - harbor-registry-data:/harbor/registry
       - harbor-jobservice-data:/harbor/jobservice
@@ -414,7 +414,7 @@ services:
     network_mode: none
 
   harbor-db:
-    image: postgres:18.6-alpine
+    image: postgres:18.6-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
     environment:
       POSTGRES_DB: harbor
       POSTGRES_USER: harbor
@@ -430,7 +430,7 @@ services:
       - registry
 
   harbor-redis:
-    image: redis:8.10-alpine
+    image: redis:8.10-alpine@sha256:2a58d42216369bf49c5054fd0c6dd01586c1805f84af3ec93a3bcb88f8d119cd
     volumes:
       - redis-harbor-data:/data
     command: redis-server --appendonly yes
@@ -444,7 +444,7 @@ services:
 
   harbor-registry:
     <<: *harbor
-    image: goharbor/registry-photon:v2.16.0
+    image: goharbor/registry-photon:v2.16.0@sha256:e345b0283d520a567c2fdaf91497d8928e0453f2880c14541e13330e6ba16c9a
     depends_on:
       harbor-volumes:
         condition: service_completed_successfully
@@ -458,7 +458,7 @@ services:
 
   harbor-registryctl:
     <<: *harbor
-    image: goharbor/harbor-registryctl:v2.16.0
+    image: goharbor/harbor-registryctl:v2.16.0@sha256:6763c946ced0434b3c98f051003a25ed38724c8187a46a3917e1ded6826d3c12
     depends_on:
       harbor-volumes:
         condition: service_completed_successfully
@@ -476,7 +476,7 @@ services:
 
   harbor-core:
     <<: *harbor
-    image: goharbor/harbor-core:v2.16.0
+    image: goharbor/harbor-core:v2.16.0@sha256:0cf4b2269955cb88b0617518573426383705cc9ed54af2801a0a26afc95a3a71
     depends_on:
       harbor-db:
         condition: service_healthy
@@ -552,7 +552,7 @@ services:
 
   harbor-portal:
     <<: *harbor
-    image: goharbor/harbor-portal:v2.16.0
+    image: goharbor/harbor-portal:v2.16.0@sha256:58f6b3f0e2a1ba17c1305e76a817421647fba10671030b8b5aa1cf7819d5eecd
     volumes:
       - ./config/harbor/portal/nginx.conf:/etc/nginx/nginx.conf:ro
     mem_limit: 64m
@@ -561,7 +561,7 @@ services:
 
   harbor-jobservice:
     <<: *harbor
-    image: goharbor/harbor-jobservice:v2.16.0
+    image: goharbor/harbor-jobservice:v2.16.0@sha256:72f2ea2daf9f4279be54775090d2dcb6834e111ac635df8f6a88d13536785f60
     depends_on:
       harbor-volumes:
         condition: service_completed_successfully
@@ -587,7 +587,7 @@ services:
 
   harbor-trivy:
     <<: *harbor
-    image: goharbor/trivy-adapter-photon:v2.16.0
+    image: goharbor/trivy-adapter-photon:v2.16.0@sha256:b074ef1da4e69bb1d5bb489db36dabea96c57fdac71e689078e9589847f869ae
     depends_on:
       harbor-volumes:
         condition: service_completed_successfully
@@ -614,7 +614,7 @@ services:
       - registry-egress
 
   harbor-setup:
-    image: curlimages/curl:8.23.0
+    image: curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
     depends_on:
       harbor-core:
         condition: service_healthy
@@ -802,7 +802,7 @@ services:
           - ui.mra.local
 
   likec4:
-    image: likec4/likec4:1.60
+    image: likec4/likec4:1.60@sha256:815be8cc3cad8e06e86cdc1070cebc9e20e49057c3268622d6a0035183dd48f5
     ports:
       - "5173:5173"
       - "24700:24700"
