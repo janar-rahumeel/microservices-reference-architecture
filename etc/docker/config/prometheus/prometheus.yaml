@@ -9,23 +9,23 @@ scrape_configs:
       module: [ http_2xx ]
     static_configs:
       - targets:
-          - http://token-experimental.mra.local:8081/internal/actuator/health
+          - http://token-experimental:8081/internal/actuator/health
         labels:
           service_name: token
       - targets:
-          - http://gateway.mra.local:8081/internal/actuator/health
+          - http://gateway:8081/internal/actuator/health
         labels:
           service_name: gateway
       - targets:
-          - http://core.mra.local:8081/internal/actuator/health
+          - http://core:8081/internal/actuator/health
         labels:
           service_name: core
       - targets:
-          - http://feature.mra.local:8081/internal/actuator/health
+          - http://feature:8081/internal/actuator/health
         labels:
           service_name: feature
       - targets:
-          - http://worker.mra.local:8081/internal/actuator/health
+          - http://worker:8081/internal/actuator/health
         labels:
           service_name: worker
     relabel_configs:
@@ -39,24 +39,24 @@ scrape_configs:
     metrics_path: "/internal/actuator/prometheus"
     static_configs:
       - targets:
-          - "token-experimental.mra.local:8081"
+          - "token-experimental:8081"
   - job_name: "gateway"
     metrics_path: "/internal/actuator/prometheus"
     static_configs:
       - targets:
-          - "gateway.mra.local:8081"
+          - "gateway:8081"
   - job_name: "core"
     metrics_path: "/internal/actuator/prometheus"
     static_configs:
       - targets:
-          - "core.mra.local:8081"
+          - "core:8081"
   - job_name: "feature"
     metrics_path: "/internal/actuator/prometheus"
     static_configs:
       - targets:
-          - "feature.mra.local:8081"
+          - "feature:8081"
   - job_name: "worker"
     metrics_path: "/internal/actuator/prometheus"
     static_configs:
       - targets:
-          - "worker.mra.local:8081"
+          - "worker:8081"

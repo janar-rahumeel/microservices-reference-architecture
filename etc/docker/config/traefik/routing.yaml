@@ -39,6 +39,12 @@ http:
         - websecure
       service: harbor-portal
       tls: {}
+    gitlab:
+      rule: "Host(`gitlab.mra.local`)"
+      entryPoints:
+        - websecure
+      service: gitlab
+      tls: {}
 
   serversTransports:
     internal-tls:
@@ -59,11 +65,11 @@ http:
     gateway:
       loadBalancer:
         servers:
-          - url: "http://gateway.mra.local:8080"
+          - url: "http://gateway:8080"
     ui:
       loadBalancer:
         servers:
-          - url: "http://ui.mra.local:8080"
+          - url: "http://ui:8080"
     harbor-core:
       loadBalancer:
         servers:
@@ -72,3 +78,7 @@ http:
       loadBalancer:
         servers:
           - url: "http://harbor-portal:8080"
+    gitlab:
+      loadBalancer:
+        servers:
+          - url: "http://gitlab:8080"

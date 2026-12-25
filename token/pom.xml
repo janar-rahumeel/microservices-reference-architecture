@@ -7,7 +7,7 @@
     <parent>
         <groupId>ee.geckosolutions</groupId>
         <artifactId>microservices-reference-architecture</artifactId>
-        <version>0.0.1-SNAPSHOT</version>
+        <version>${revision}</version>
     </parent>
 
     <groupId>ee.geckosolutions.microservices-reference-architecture</groupId>
@@ -18,6 +18,7 @@
 
     <properties>
         <project.root.directory>${project.parent.basedir}</project.root.directory>
+        <spring-boot.run.skip>false</spring-boot.run.skip>
         <plugin.jacoco.minimum>0.65</plugin.jacoco.minimum>
     </properties>
 
@@ -54,7 +55,7 @@
         <dependency>
             <groupId>ee.geckosolutions.microservices-reference-architecture</groupId>
             <artifactId>microservices-reference-architecture-common</artifactId>
-            <version>0.0.1-SNAPSHOT</version>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -79,7 +80,7 @@
         <dependency>
             <groupId>ee.geckosolutions.microservices-reference-architecture</groupId>
             <artifactId>microservices-reference-architecture-common-test</artifactId>
-            <version>0.0.1-SNAPSHOT</version>
+            <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

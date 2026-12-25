@@ -47,6 +47,7 @@ The configured local domains include:
 * `https://kc.mra.local:8443` → Keycloak
 * `https://feature.mra.local:8443` → Togglz Console
 * `https://registry.mra.local:8443` → Harbor container registry
+* `https://gitlab.mra.local:8443` → GitLab source control and CI
 
 ### 🔑 Identity & Authentication
 
@@ -70,6 +71,19 @@ make deploy-harbor
 ```
 
 URL: https://registry.mra.local:8443 (login via Keycloak mra-demo:mra-demo, local fallback admin:mra123)
+
+### 🦊 Source Control & CI (GitLab)
+
+GitLab hosts a copy of the repository and contains build pipelines
+
+Start GitLab:
+
+```bash
+make deploy-gitlab
+make push-gitlab
+```
+
+URL: https://gitlab.mra.local:8443 (credentials mra:Mra12345)
 
 ### 🐘 Database
 
@@ -204,7 +218,7 @@ This removes the containers and their associated named volumes, including persis
 The architecture is maintained as **Architecture as Code** using LikeC4
 
 ``` bash
-make start-likec4
+make start-c4
 ```
 
 Viewer URL: http://localhost:5173

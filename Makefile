@@ -1,9 +1,11 @@
 APPLICATIONS := gateway core feature worker token
 IMAGE_REGISTRY ?= registry.mra.local:8443/
+IMAGE_PROJECT ?= mra-snapshot
 IMAGE_TAG ?= $(shell git rev-parse --short HEAD)
-HARBOR_ROBOT_USERNAME ?= robot_mra+ci
-HARBOR_ROBOT_SECRET ?= Robot-secret-1
+HARBOR_ROBOT_USERNAME ?= robot_mra-snapshot+ci
+HARBOR_ROBOT_SECRET ?= Robot-snapshot-1
 export MRA_IMAGE_REGISTRY = $(IMAGE_REGISTRY)
+export MRA_IMAGE_PROJECT = $(IMAGE_PROJECT)
 export MRA_IMAGE_TAG = $(IMAGE_TAG)
 
 .PHONY: build-images push-images release-images registry-login deploy-applications
@@ -51,25 +53,33 @@ deploy-mra-db:
 	docker compose -f ./etc/docker/docker-compose.yaml up mra-db -d
 
 deploy-harbor:
-	docker compose -f ./etc/docker/docker-compose.yaml up harbor-setup harbor-portal harbor-jobservice harbor-registryctl harbor-trivy -d
+	docker compose -f ./etc/docker/docker-compose.yaml up harbor-setup -d
+
+deploy-gitlab:
+	docker compose -f ./etc/docker/docker-compose.yaml up gitlab-runner -d
+
+push-gitlab:
+	-git remote add gitlab https://gitlab.mra.local:8443/demo/gs-microservices-reference-architecture.git
+	git -c http.sslCAInfo=etc/certificate/root_ca.crt push -o ci.skip gitlab --all
+	git -c http.sslCAInfo=etc/certificate/root_ca.crt push -o ci.skip gitlab --tags
 
 start-ui:
 	$(MAKE) -C ui start
 
 start-token-experimental:
-	mvnw -pl token -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
+	mvnw -pl token -am -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
 
 start-gateway:
-	mvnw -pl gateway -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
+	mvnw -pl gateway -am -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
 
 start-core:
-	mvnw -pl core -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
+	mvnw -pl core -am -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
 
 start-feature:
-	mvnw -pl feature -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
+	mvnw -pl feature -am -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
 
 start-worker:
-	mvnw -pl worker -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
+	mvnw -pl worker -am -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
 
 package-applications:
 	mvnw -pl gateway,core,feature,worker,token -am package -DskipTests -Dplugin.spotless.skip=true
@@ -83,15 +93,15 @@ image-%:
 		--build-arg MODULE=$* \
 		--build-arg IMAGE_VERSION=$(IMAGE_TAG) \
 		--build-arg IMAGE_REVISION=$(shell git rev-parse HEAD) \
-		-t $(IMAGE_REGISTRY)mra/$*:$(IMAGE_TAG) \
-		-t $(IMAGE_REGISTRY)mra/$*:latest \
+		-t $(IMAGE_REGISTRY)$(IMAGE_PROJECT)/$*:$(IMAGE_TAG) \
+		-t $(IMAGE_REGISTRY)$(IMAGE_PROJECT)/$*:latest \
 		$*
 
 image-ui:
 	docker build \
 		-f etc/docker/nginx.Dockerfile \
-		-t $(IMAGE_REGISTRY)mra/ui:$(IMAGE_TAG) \
-		-t $(IMAGE_REGISTRY)mra/ui:latest \
+		-t $(IMAGE_REGISTRY)$(IMAGE_PROJECT)/ui:$(IMAGE_TAG) \
+		-t $(IMAGE_REGISTRY)$(IMAGE_PROJECT)/ui:latest \
 		.
 
 build-images: package-applications package-ui $(addprefix image-,$(APPLICATIONS)) image-ui
@@ -100,8 +110,8 @@ registry-login:
 	echo $(HARBOR_ROBOT_SECRET)| docker login $(IMAGE_REGISTRY:/=) -u $(HARBOR_ROBOT_USERNAME) --password-stdin
 
 push-%:
-	docker push $(IMAGE_REGISTRY)mra/$*:$(IMAGE_TAG)
-	docker push $(IMAGE_REGISTRY)mra/$*:latest
+	docker push $(IMAGE_REGISTRY)$(IMAGE_PROJECT)/$*:$(IMAGE_TAG)
+	docker push $(IMAGE_REGISTRY)$(IMAGE_PROJECT)/$*:latest
 
 push-images: registry-login $(addprefix push-,$(APPLICATIONS)) push-ui
 

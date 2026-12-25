@@ -1,1 +1,2 @@
 ee.geckosolutions.mra.common.test.MockRestServiceServerAutoConfiguration
+ee.geckosolutions.mra.common.test.TestcontainersAutoConfiguration
