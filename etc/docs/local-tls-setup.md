@@ -85,6 +85,7 @@ Add the following entries:
 127.0.0.1 kc.mra.local
 127.0.0.1 feature.mra.local
 127.0.0.1 registry.mra.local
+127.0.0.1 gitlab.mra.local
 ```
 
 ## 7. Trust the CA in Windows

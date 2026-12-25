@@ -390,7 +390,6 @@ services:
       PGADMIN_DEFAULT_EMAIL: mra@example.com
       PGADMIN_DEFAULT_PASSWORD: mra123
       PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
-      # servers are reloaded from servers.json on every start; the pgpass file is copied on the first start only
       PGADMIN_REPLACE_SERVERS_ON_STARTUP: "True"
       PGPASS_FILE: /config/pgpass
       PGADMIN_DISABLE_POSTFIX: "true"
@@ -402,7 +401,6 @@ services:
       - mra-data
       - identity-data
 
-  # Harbor components run as uid 10000, but fresh volumes take the root ownership of the image mount points
   harbor-volumes:
     image: busybox:1.38.0@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
     volumes:
@@ -521,7 +519,6 @@ services:
       WITH_TRIVY: "true"
       _REDIS_URL_CORE: redis://harbor-redis:6379?idle_timeout_seconds=30
       _REDIS_URL_REG: redis://harbor-redis:6379/1?idle_timeout_seconds=30
-      # applied on every start and shown read-only in the portal
       CONFIG_OVERWRITE_JSON: >-
         {
         "auth_mode": "oidc_auth",
@@ -537,7 +534,6 @@ services:
         "oidc_verify_cert": true,
         "robot_name_prefix": "robot_"
         }
-    # the OIDC issuer must match the public Keycloak URL, which only Traefik on the host serves
     extra_hosts:
       - kc.mra.local:host-gateway
     volumes:
@@ -549,6 +545,7 @@ services:
     networks:
       - edge
       - registry
+      - ci
 
   harbor-portal:
     <<: *harbor
@@ -618,10 +615,19 @@ services:
     depends_on:
       harbor-core:
         condition: service_healthy
+      harbor-portal:
+        condition: service_healthy
+      harbor-jobservice:
+        condition: service_healthy
+      harbor-registryctl:
+        condition: service_healthy
+      harbor-trivy:
+        condition: service_healthy
     environment:
       HARBOR_USERNAME: admin
       HARBOR_PASSWORD: mra123
-      HARBOR_ROBOT_SECRET: Robot-secret-1
+      HARBOR_SNAPSHOT_ROBOT_SECRET: Robot-snapshot-1
+      HARBOR_RELEASE_ROBOT_SECRET: Robot-release-1
     volumes:
       - ./config/harbor/harbor-setup.sh:/config/setup.sh:ro
     entrypoint: [ "/bin/sh", "/config/setup.sh" ]
@@ -629,9 +635,84 @@ services:
     networks:
       - registry
 
+  gitlab:
+    image: gitlab/gitlab-ce:19.7.0-ce.0@sha256:ee679d1bf127f7494bf39b8028193b4fab2dc71705856c19fc6f78ef94fc3716
+    hostname: gitlab.mra.local
+    environment:
+      GITLAB_ROOT_PASSWORD: Mra12345
+      GITLAB_SETUP_TOKEN: mra-token
+      GITLAB_POST_RECONFIGURE_SCRIPT: gitlab-rails runner /config/setup-token.rb "$$GITLAB_SETUP_TOKEN"
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'https://gitlab.mra.local:8443'
+        letsencrypt['enable'] = false
+        nginx['listen_port'] = 8080
+        nginx['listen_https'] = false
+        nginx['proxy_set_headers'] = { 'X-Forwarded-Proto' => 'https', 'X-Forwarded-Ssl' => 'on' }
+        gitlab_rails['usage_ping_enabled'] = false
+        gitlab_kas['enable'] = false
+        puma['worker_processes'] = 0
+        puma['port'] = 8090
+        sidekiq['concurrency'] = 10
+        prometheus_monitoring['enable'] = false
+        gitlab_rails['env'] = { 'MALLOC_CONF' => 'dirty_decay_ms:1000,muzzy_decay_ms:1000' }
+        gitaly['env'] = { 'MALLOC_CONF' => 'dirty_decay_ms:1000,muzzy_decay_ms:1000' }
+    healthcheck:
+      test: [ "CMD", "/opt/gitlab/bin/gitlab-healthcheck", "--fail", "--max-time", "10" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10m
+    volumes:
+      - ./config/gitlab/setup-token.rb:/config/setup-token.rb:ro
+      - gitlab-config:/etc/gitlab
+      - gitlab-data:/var/opt/gitlab
+    shm_size: 256m
+    mem_limit: 4g
+    networks:
+      - edge
+      - ci
+
+  gitlab-setup:
+    image: curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+    depends_on:
+      gitlab:
+        condition: service_healthy
+    environment:
+      GITLAB_SETUP_TOKEN: mra-token
+      GITLAB_RUNNER_TOKEN_PATH: /config/secrets/gitlab-runner.token
+      HARBOR_SNAPSHOT_ROBOT_USERNAME: robot_mra-snapshot+ci
+      HARBOR_SNAPSHOT_ROBOT_SECRET: Robot-snapshot-1
+      HARBOR_RELEASE_ROBOT_USERNAME: robot_mra-release+ci
+      HARBOR_RELEASE_ROBOT_SECRET: Robot-release-1
+    user: root
+    volumes:
+      - ./config/gitlab/setup.sh:/config/setup.sh:ro
+      - secrets:/config/secrets
+    entrypoint: [ "/bin/sh", "/config/setup.sh" ]
+    restart: "no"
+    networks:
+      - ci
+
+  gitlab-runner:
+    image: gitlab/gitlab-runner:alpine-v19.7.0@sha256:d98406bb9822398c685e22861fb70a0305f9bb6cd6c36138f862de91a4d7ead3
+    depends_on:
+      gitlab-setup:
+        condition: service_completed_successfully
+    environment:
+      GITLAB_RUNNER_TOKEN_PATH: /config/secrets/gitlab-runner.token
+      RUNNER_DEFAULT_IMAGE: eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677
+    volumes:
+      - ./config/gitlab/runner-entrypoint.sh:/config/entrypoint.sh:ro
+      - secrets:/config/secrets:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    entrypoint: [ "/bin/sh", "/config/entrypoint.sh" ]
+    mem_limit: 256m
+    networks:
+      - ci
+
   gateway:
     <<: *app
-    image: ${MRA_IMAGE_REGISTRY:-}mra/gateway:${MRA_IMAGE_TAG:-latest}
+    image: ${MRA_IMAGE_REGISTRY:-}${MRA_IMAGE_PROJECT:-mra-snapshot}/gateway:${MRA_IMAGE_TAG:-latest}
     environment:
       <<: *app-environment
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/realms/mra/protocol/openid-connect/certs
@@ -651,17 +732,13 @@ services:
     mem_limit: 512m
     networks:
       edge:
-        aliases:
-          - gateway.mra.local
       identity:
       mra-api:
       observability:
-        aliases:
-          - gateway.mra.local
 
   core:
     <<: *app
-    image: ${MRA_IMAGE_REGISTRY:-}mra/core:${MRA_IMAGE_TAG:-latest}
+    image: ${MRA_IMAGE_REGISTRY:-}${MRA_IMAGE_PROJECT:-mra-snapshot}/core:${MRA_IMAGE_TAG:-latest}
     depends_on:
       mra-db:
         condition: service_healthy
@@ -696,12 +773,10 @@ services:
       messaging:
       mra-data:
       observability:
-        aliases:
-          - core.mra.local
 
   feature:
     <<: *app
-    image: ${MRA_IMAGE_REGISTRY:-}mra/feature:${MRA_IMAGE_TAG:-latest}
+    image: ${MRA_IMAGE_REGISTRY:-}${MRA_IMAGE_PROJECT:-mra-snapshot}/feature:${MRA_IMAGE_TAG:-latest}
     depends_on:
       mra-db:
         condition: service_healthy
@@ -739,12 +814,10 @@ services:
       identity:
       mra-data:
       observability:
-        aliases:
-          - feature.mra.local
 
   worker:
     <<: *app
-    image: ${MRA_IMAGE_REGISTRY:-}mra/worker:${MRA_IMAGE_TAG:-latest}
+    image: ${MRA_IMAGE_REGISTRY:-}${MRA_IMAGE_PROJECT:-mra-snapshot}/worker:${MRA_IMAGE_TAG:-latest}
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -760,12 +833,10 @@ services:
     networks:
       messaging:
       observability:
-        aliases:
-          - worker.mra.local
 
   token-experimental:
     <<: *app
-    image: ${MRA_IMAGE_REGISTRY:-}mra/token:${MRA_IMAGE_TAG:-latest}
+    image: ${MRA_IMAGE_REGISTRY:-}${MRA_IMAGE_PROJECT:-mra-snapshot}/token:${MRA_IMAGE_TAG:-latest}
     depends_on:
       redis-experimental:
         condition: service_healthy
@@ -778,16 +849,12 @@ services:
     mem_limit: 512m
     networks:
       edge:
-        aliases:
-          - token-experimental.mra.local
       identity:
       cache:
       observability:
-        aliases:
-          - token-experimental.mra.local
 
   ui:
-    image: ${MRA_IMAGE_REGISTRY:-}mra/ui:${MRA_IMAGE_TAG:-latest}
+    image: ${MRA_IMAGE_REGISTRY:-}${MRA_IMAGE_PROJECT:-mra-snapshot}/ui:${MRA_IMAGE_TAG:-latest}
     labels:
       co.elastic.logs.enabled: "true"
       co.elastic.logs.integration: "nginx"
@@ -798,8 +865,6 @@ services:
     mem_limit: 128m
     networks:
       edge:
-        aliases:
-          - ui.mra.local
 
   likec4:
     image: likec4/likec4:1.60@sha256:815be8cc3cad8e06e86cdc1070cebc9e20e49057c3268622d6a0035183dd48f5
@@ -829,6 +894,8 @@ volumes:
   harbor-registry-data:
   harbor-jobservice-data:
   harbor-trivy-data:
+  gitlab-config:
+  gitlab-data:
 networks:
   edge:
   identity:
@@ -844,3 +911,5 @@ networks:
     internal: true
   registry-egress:
   observability:
+  ci:
+    name: mra-ci

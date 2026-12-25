@@ -12,13 +12,14 @@
 
     <groupId>ee.geckosolutions</groupId>
     <artifactId>microservices-reference-architecture</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>${revision}</version>
     <packaging>pom</packaging>
 
     <name>Parent</name>
     <description>Parent project managing dependency versions and build configuration</description>
 
     <properties>
+        <revision>0.0.1-SNAPSHOT</revision>
         <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.root.directory>${project.basedir}</project.root.directory>
@@ -26,6 +27,7 @@
         <plugin.jacoco.minimum>0.80</plugin.jacoco.minimum>
         <surefire.jacoco.args/>
         <failsafe.jacoco.args/>
+        <spring-boot.run.skip>true</spring-boot.run.skip>
     </properties>
 
     <modules>
@@ -228,12 +230,28 @@
                         </execution>
                     </executions>
                 </plugin>
-                <plugin>
-                    <artifactId>maven-deploy-plugin</artifactId>
-                    <version>3.1.4</version>
-                </plugin>
             </plugins>
         </pluginManagement>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>flatten-maven-plugin</artifactId>
+                <version>1.10.1</version>
+                <configuration>
+                    <updatePomFile>true</updatePomFile>
+                    <flattenMode>resolveCiFriendliesOnly</flattenMode>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>flatten</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>flatten</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
     </build>
 
     <profiles>

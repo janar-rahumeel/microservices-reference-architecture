@@ -7,7 +7,7 @@
     <parent>
         <groupId>ee.geckosolutions</groupId>
         <artifactId>microservices-reference-architecture</artifactId>
-        <version>0.0.1-SNAPSHOT</version>
+        <version>${revision}</version>
     </parent>
 
     <groupId>ee.geckosolutions.microservices-reference-architecture</groupId>
@@ -41,6 +41,11 @@
         <dependency>
             <groupId>org.junit.platform</groupId>
             <artifactId>junit-platform-launcher</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers</artifactId>
+            <optional>true</optional>
         </dependency>
     </dependencies>
 
