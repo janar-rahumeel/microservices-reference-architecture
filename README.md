@@ -6,8 +6,9 @@ domain-driven design. An Angular SPA calls them through an API gateway
 behind Traefik and authenticates against Keycloak via OIDC. Services
 talk to each other over versioned REST APIs (HTTP service clients) and
 publish domain events via RabbitMQ. The setup also covers
-centralized feature flags (Togglz), observability (Grafana stack, Elastic)
-and a Harbor container registry with Trivy vulnerability scanning
+centralized feature flags (Togglz), observability (Grafana stack, Elastic),
+a Harbor container registry with Trivy vulnerability scanning and GitLab
+CI pipelines with SonarQube quality gates on merge requests
 
 ## Local Environment Setup
 
@@ -48,6 +49,7 @@ The configured local domains include:
 * `https://feature.mra.local:8443` → Togglz Console
 * `https://registry.mra.local:8443` → Harbor container registry
 * `https://gitlab.mra.local:8443` → GitLab source control and CI
+* `https://sonar.mra.local:8443` → SonarQube code quality
 
 ### 🔑 Identity & Authentication
 
@@ -84,6 +86,19 @@ make push-gitlab
 ```
 
 URL: https://gitlab.mra.local:8443 (credentials mra:Mra12345)
+
+### 🔍 Code Quality (SonarQube)
+
+SonarQube analyses every module as its own project (`mra-<module>`) on branch and merge request pipelines and nightly on master,
+it comments on merge requests and a failed quality gate blocks the merge
+
+Start SonarQube:
+
+```bash
+make deploy-sonarqube
+```
+
+URL: https://sonar.mra.local:8443 (credentials mra:Mra12345Mra!)
 
 ### 🐘 Database
 

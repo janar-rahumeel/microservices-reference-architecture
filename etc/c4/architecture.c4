@@ -153,10 +153,23 @@ model {
         icon tech:postgresql
       }
 
+      service sonarqube "SonarQube" {
+        description "Static code analysis per module; quality gate decides whether a merge request can be merged"
+        icon tech:sonarqube
+      }
+
+      database sonarqubeDatabase "SonarQube PostgreSQL" {
+        description "Analysis results"
+        icon tech:postgresql
+      }
+
       harbor -> trivy "Scans on push and daily, SBOMs on push"
       harbor -> harborDatabase "Registry metadata"
       gitlabRunner -> gitlab "Polls for jobs"
       gitlabRunner -> harbor "Pushes images, reads scan reports"
+      gitlabRunner -> sonarqube "Code analysis, quality gate status"
+      sonarqube -> gitlab "Merge request comments"
+      sonarqube -> sonarqubeDatabase "Analysis results"
     }
 
 
@@ -290,6 +303,8 @@ model {
   platform.edge.traefik -> platform.delivery.harbor "HTTP (registry, portal)"
 
   platform.edge.traefik -> platform.delivery.gitlab "HTTP (Git, portal, API)"
+
+  platform.edge.traefik -> platform.delivery.sonarqube "HTTP (portal)"
 
 
   //

@@ -19,6 +19,7 @@
     <properties>
         <project.root.directory>${project.parent.basedir}</project.root.directory>
         <spring-boot.run.skip>false</spring-boot.run.skip>
+        <sonar.projectKey>mra-worker</sonar.projectKey>
     </properties>
 
     <dependencies>

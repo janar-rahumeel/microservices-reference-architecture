@@ -19,6 +19,7 @@
     <properties>
         <project.root.directory>${project.parent.basedir}</project.root.directory>
         <plugin.jacoco.minimum>0.60</plugin.jacoco.minimum>
+        <sonar.projectKey>mra-common</sonar.projectKey>
     </properties>
 
     <dependencies>

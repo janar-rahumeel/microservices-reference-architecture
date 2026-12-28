@@ -23,6 +23,13 @@
         <npm.version>11.21.3</npm.version>
         <plugin.prettier.skip>false</plugin.prettier.skip>
         <maven.test.skip>false</maven.test.skip>
+        <sonar.projectKey>mra-ui</sonar.projectKey>
+        <sonar.sources>src</sonar.sources>
+        <sonar.tests>src</sonar.tests>
+        <sonar.exclusions>**/*.spec.ts</sonar.exclusions>
+        <sonar.test.inclusions>**/*.spec.ts</sonar.test.inclusions>
+        <sonar.coverage.exclusions>src/*.ts,src/environments/**</sonar.coverage.exclusions>
+        <sonar.javascript.lcov.reportPaths>target/vitest/coverage/lcov.info</sonar.javascript.lcov.reportPaths>
     </properties>
 
     <build>

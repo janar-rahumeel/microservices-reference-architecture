@@ -58,6 +58,9 @@ deploy-harbor:
 deploy-gitlab:
 	docker compose -f ./etc/docker/docker-compose.yaml up gitlab-runner -d
 
+deploy-sonarqube:
+	docker compose -f ./etc/docker/docker-compose.yaml up sonarqube-setup -d
+
 push-gitlab:
 	-git remote add gitlab https://gitlab.mra.local:8443/demo/gs-microservices-reference-architecture.git
 	git -c http.sslCAInfo=etc/certificate/root_ca.crt push -o ci.skip gitlab --all
