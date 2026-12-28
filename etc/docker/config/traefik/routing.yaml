@@ -45,6 +45,12 @@ http:
         - websecure
       service: gitlab
       tls: {}
+    sonarqube:
+      rule: "Host(`sonar.mra.local`)"
+      entryPoints:
+        - websecure
+      service: sonarqube
+      tls: {}
 
   serversTransports:
     internal-tls:
@@ -82,3 +88,7 @@ http:
       loadBalancer:
         servers:
           - url: "http://gitlab:8080"
+    sonarqube:
+      loadBalancer:
+        servers:
+          - url: "http://sonarqube:8080"

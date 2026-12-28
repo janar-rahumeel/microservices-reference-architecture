@@ -20,6 +20,7 @@
         <project.root.directory>${project.parent.basedir}</project.root.directory>
         <spring-boot.run.skip>false</spring-boot.run.skip>
         <plugin.jacoco.minimum>0.65</plugin.jacoco.minimum>
+        <sonar.projectKey>mra-token</sonar.projectKey>
     </properties>
 
     <dependencies>

@@ -19,6 +19,7 @@
     <properties>
         <project.root.directory>${project.parent.basedir}</project.root.directory>
         <jacoco.skip>true</jacoco.skip>
+        <sonar.skip>true</sonar.skip>
     </properties>
 
     <dependencies>

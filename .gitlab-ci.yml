@@ -9,6 +9,7 @@ variables:
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
     - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
       when: never
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_TAG =~ /^v?\d+\.\d+\.\d+$/
@@ -16,6 +17,7 @@ workflow:
 
 stages:
   - build
+  - analyze
   - package
   - scan
   - deploy
@@ -25,7 +27,7 @@ build:
   stage: build
   image: eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "web"
       when: never
     - when: on_success
   variables:
@@ -38,16 +40,56 @@ build:
       - ui/target/node/
   script:
     - sh mvnw -B verify ${CI_COMMIT_TAG:+-Drevision=${CI_COMMIT_TAG#v}}
+    - sh mvnw -B -q -pl common -am install -DskipTests -Djacoco.skip=true -Dplugin.spotless.skip=true -Dlicense.skip=true -Dcheckstyle.skip=true
   artifacts:
     when: always
     expire_in: 1 day
     paths:
       - "*/target/microservices-reference-architecture-*.jar"
       - ui/target/dist/
+      - "*/target/classes/"
+      - "*/target/test-classes/"
+      - "*/target/site/jacoco/jacoco.xml"
+      - "*/target/site/jacoco-it/jacoco.xml"
+      - ui/target/vitest/coverage/lcov.info
+      - .m2/repository/ee/geckosolutions/
     reports:
       junit:
         - "*/target/surefire-reports/TEST-*.xml"
         - "*/target/failsafe-reports/TEST-*.xml"
+
+sonar:
+  stage: analyze
+  image: eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677
+  needs:
+    - build
+  parallel:
+    matrix:
+      - MODULE: [ common, token, feature, gateway, core, worker, ui ]
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "schedule"
+      when: never
+    - when: on_success
+  variables:
+    MAVEN_USER_HOME: $CI_PROJECT_DIR/.m2
+    MAVEN_OPTS: -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository
+    SONAR_HOST_URL: http://sonarqube:8080
+    SONAR_USER_HOME: $CI_PROJECT_DIR/.sonar
+    GIT_DEPTH: 0
+  cache:
+    - key: maven
+      paths:
+        - .m2/
+      policy: pull
+    - key: sonar
+      paths:
+        - .sonar/cache/
+  script:
+    - >
+      sh mvnw -B -f "${MODULE}/pom.xml" org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+      -Dcom.github.mc1arke.sonarqube.plugin.branch.pullrequest.gitlab.pipelineId="${CI_PIPELINE_ID}"
 
 .registry:
   image: docker:29.10.2-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439
@@ -168,7 +210,10 @@ deploy:
 release:
   stage: release
   image: curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+  needs: []
   rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   resource_group: release
   variables:
