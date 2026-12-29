@@ -700,6 +700,7 @@ services:
         condition: service_completed_successfully
     environment:
       GITLAB_RUNNER_TOKEN_PATH: /config/secrets/gitlab-runner.token
+      RUNNER_CONCURRENCY: 3
       RUNNER_DEFAULT_IMAGE: eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677
     volumes:
       - ./config/gitlab/runner-entrypoint.sh:/config/entrypoint.sh:ro

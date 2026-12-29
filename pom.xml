@@ -28,6 +28,8 @@
         <surefire.jacoco.args/>
         <failsafe.jacoco.args/>
         <spring-boot.run.skip>true</spring-boot.run.skip>
+        <!-- renovate: datasource=node-version depName=node -->
+        <nx.node.version>24.24.0</nx.node.version>
     </properties>
 
     <modules>
@@ -104,6 +106,11 @@
                     <groupId>com.github.eirslett</groupId>
                     <artifactId>frontend-maven-plugin</artifactId>
                     <version>2.0.2</version>
+                </plugin>
+                <plugin>
+                    <groupId>dev.nx.maven</groupId>
+                    <artifactId>nx-maven-plugin</artifactId>
+                    <version>0.0.21</version>
                 </plugin>
                 <plugin>
                     <groupId>cz.habarta.typescript-generator</groupId>
@@ -253,6 +260,24 @@
                         <goals>
                             <goal>flatten</goal>
                         </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>com.github.eirslett</groupId>
+                <artifactId>frontend-maven-plugin</artifactId>
+                <inherited>false</inherited>
+                <executions>
+                    <execution>
+                        <id>nx-node</id>
+                        <phase>none</phase>
+                        <goals>
+                            <goal>install-node-and-npm</goal>
+                        </goals>
+                        <configuration>
+                            <nodeVersion>v${nx.node.version}</nodeVersion>
+                            <installDirectory>${project.basedir}/target</installDirectory>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>

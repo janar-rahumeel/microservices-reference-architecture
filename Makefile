@@ -7,8 +7,10 @@ HARBOR_ROBOT_SECRET ?= Robot-snapshot-1
 export MRA_IMAGE_REGISTRY = $(IMAGE_REGISTRY)
 export MRA_IMAGE_PROJECT = $(IMAGE_PROJECT)
 export MRA_IMAGE_TAG = $(IMAGE_TAG)
+PATH_SEPARATOR := $(if $(filter Windows_NT,$(OS)),;,:)
+NX := $(if $(filter Windows_NT,$(OS)),nx.bat,./nx)
 
-.PHONY: build-images push-images release-images registry-login deploy-applications
+.PHONY: build-images push-images release-images registry-login deploy-applications bootstrap nx
 
 deploy-keycloak-db:
 	docker compose -f ./etc/docker/docker-compose.yaml up keycloak-db -d
@@ -84,9 +86,18 @@ start-feature:
 start-worker:
 	mvnw -pl worker -am -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
 
+nx-bootstrap:
+	mvnw -B -q -N frontend:install-node-and-npm@nx-node
+
+nx: export PATH := $(CURDIR)/target/node$(PATH_SEPARATOR)$(PATH)
+nx:
+	$(NX) $(ARGS)
+
+# Maven instead of Nx: the Nx Maven batch runner ignores -D, so tests and Spotless could not be skipped (nrwl/nx#38231)
 package-applications:
 	mvnw -pl gateway,core,feature,worker,token -am package -DskipTests -Dplugin.spotless.skip=true
 
+# Maven instead of Nx: the Nx Maven batch runner ignores -D, so tests and Prettier could not be skipped (nrwl/nx#38231)
 package-ui:
 	mvnw -pl ui -am package -DskipTests -Dplugin.prettier.skip=true
 

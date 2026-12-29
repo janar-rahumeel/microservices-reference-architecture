@@ -1,0 +1,43 @@
+.maven:
+  image: eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677
+  cache:
+    - key: maven
+      paths:
+        - .m2/
+        - ui/target/node/
+  before_script:
+    - mkdir -p .m2 && ln -sfn "${CI_PROJECT_DIR}/.m2" "${HOME}/.m2"
+
+.nx:
+  extends: .maven
+  variables:
+    NX_DAEMON: "false"
+    NX_NO_CLOUD: "true"
+  cache:
+    - key: maven
+      paths:
+        - .m2/
+        - ui/target/node/
+    - key: nx
+      paths:
+        - target/node/
+        - .nx/installation/
+        - .nx/cache/
+        - .nx/workspace-data/
+  before_script:
+    - !reference [ .maven, before_script ]
+    - sh mvnw -B -q -N frontend:install-node-and-npm@nx-node
+    - export PATH="${CI_PROJECT_DIR}/target/node:${PATH}"
+    - bash nx --version
+
+.registry:
+  image: docker:29.10.2-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439
+  variables:
+    IMAGE_REGISTRY: registry.mra.local:8443
+  before_script:
+    - . etc/ci/common.sh
+    - use_image_project
+    - 'echo "Image: ${IMAGE_PROJECT}/*:${IMAGE_TAG}"'
+    - echo "${ROBOT_SECRET}" | docker login "${IMAGE_REGISTRY}" -u "${ROBOT_USERNAME}" --password-stdin
+  after_script:
+    - docker logout "${IMAGE_REGISTRY}"

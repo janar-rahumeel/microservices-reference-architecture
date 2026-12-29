@@ -23,6 +23,14 @@
       ]
     },
     {
+      "groupName": "Nx",
+      "matchPackageNames": [
+        "nx",
+        "@nx/**",
+        "dev.nx.maven:nx-maven-plugin"
+      ]
+    },
+    {
       "description": "Disable Spring Boot major and minor version updates",
       "matchCategories": ["java"],
       "matchUpdateTypes": ["major","minor"],
@@ -53,6 +61,19 @@
       "matchCategories": ["js"],
       "matchUpdateTypes": ["major"],
       "enabled": false
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "Nx versions pinned in the nx.json installation",
+      "customType": "regex",
+      "managerFilePatterns": ["/^nx\\.json$/"],
+      "matchStrings": [
+        "\"installation\":\\s*\\{\\s*\"version\":\\s*\"(?<currentValue>[^\"]+)\"",
+        "\"(?<depName>@nx/[^\"]+)\":\\s*\"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "{{#if depName}}{{depName}}{{else}}nx{{/if}}",
+      "datasourceTemplate": "npm"
     }
   ]
 }

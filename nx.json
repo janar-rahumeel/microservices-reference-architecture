@@ -1,0 +1,36 @@
+{
+  "$schema": "./.nx/installation/node_modules/nx/schemas/nx-schema.json",
+  "installation": {
+    "version": "24.2.1",
+    "plugins": {
+      "@nx/maven": "24.2.1"
+    }
+  },
+  "plugins": [
+    "@nx/maven"
+  ],
+  "defaultBase": "master",
+  "maxCacheSize": "2GB",
+  "namedInputs": {
+    "image": [],
+    "production": [
+      "{projectRoot}/pom.xml",
+      "{projectRoot}/src/main/**/*",
+      "image"
+    ],
+    "verification": [
+      "production",
+      "{projectRoot}/src/test/**/*"
+    ]
+  },
+  "targetDefaults": {
+    "verify": {
+      "inputs": [
+        "verification",
+        "^production",
+        "{workspaceRoot}/pom.xml"
+      ]
+    }
+  },
+  "analytics": false
+}

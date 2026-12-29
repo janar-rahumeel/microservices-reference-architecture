@@ -1,0 +1,8 @@
+{
+  "name": "gateway",
+  "namedInputs": {
+    "image": [
+      "{workspaceRoot}/etc/docker/java.Dockerfile"
+    ]
+  }
+}
