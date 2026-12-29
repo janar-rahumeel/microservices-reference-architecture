@@ -1,0 +1,25 @@
+{
+  "name": "ui",
+  "namedInputs": {
+    "image": ["{workspaceRoot}/etc/docker/nginx.Dockerfile", "{workspaceRoot}/etc/docker/config/nginx/nginx.conf"],
+    "build": [
+      "{projectRoot}/pom.xml",
+      "{projectRoot}/package.json",
+      "{projectRoot}/package-lock.json",
+      "{projectRoot}/angular.json",
+      "{projectRoot}/tsconfig.json",
+      "{projectRoot}/tsconfig.app.json",
+      "image"
+    ],
+    "production": ["build", "{projectRoot}/src/**/*", "!{projectRoot}/src/**/*.spec.ts"],
+    "verification": [
+      "build",
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/tsconfig.spec.json",
+      "{projectRoot}/vitest.config.mts",
+      "{projectRoot}/.prettierrc.json",
+      "{projectRoot}/.prettierignore",
+      "{projectRoot}/.editorconfig"
+    ]
+  }
+}

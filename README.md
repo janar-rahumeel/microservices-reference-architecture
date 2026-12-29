@@ -1,7 +1,7 @@
 # Microservices Reference Architecture (Work in Progress)
 
-Reference implementation of a production-ready microservices
-architecture. Spring Boot services follow hexagonal architecture and
+Reference implementation of production-grade microservices
+architecture patterns. Spring Boot services follow hexagonal architecture and
 domain-driven design. An Angular SPA calls them through an API gateway
 behind Traefik and authenticates against Keycloak via OIDC. Services
 talk to each other over versioned REST APIs (HTTP service clients) and
@@ -9,6 +9,29 @@ publish domain events via RabbitMQ. The setup also covers
 centralized feature flags (Togglz), observability (Grafana stack, Elastic),
 a Harbor container registry with Trivy vulnerability scanning and GitLab
 CI pipelines with SonarQube quality gates on merge requests
+
+All services, shared libraries and the UI live in this one repository, a monorepo,
+yet every module is built, verified, released and deployed on its own
+
+See [CI/CD Strategy](etc/docs/ci-cd-strategy.md) for how changes are built, released and deployed
+
+## 🧱 Monorepo Build (Nx)
+
+Nx runs the build of every module and reuses the results of builds whose inputs did not change
+
+Install Nx and the Node it runs on:
+
+```bash
+make nx-bootstrap
+```
+
+Verify every module, only modules with changed inputs run, the others are taken from the cache:
+
+```bash
+make nx ARGS="run-many -t verify"
+```
+
+> ⚠️ **Note:** The Nx Maven plugin is still experimental. A run can stop making progress when the plugin loses the result of a finished task ([nrwl/nx#38232](https://github.com/nrwl/nx/issues/38232)), cancel it and run it again, finished tasks are taken from the cache. Until the Maven plugin is stable, Gradle with the stable Nx Gradle plugin is the mature alternative for Nx in a JVM monorepo
 
 ## Local Environment Setup
 
@@ -55,7 +78,7 @@ The configured local domains include:
 
 Start Keycloak infrastructure:
 
-``` bash
+```bash
 make deploy-keycloak-db
 make deploy-keycloak
 ```
@@ -76,7 +99,9 @@ URL: https://registry.mra.local:8443 (login via Keycloak mra-demo:mra-demo, loca
 
 ### 🦊 Source Control & CI (GitLab)
 
-GitLab hosts a copy of the repository and contains build pipelines
+GitLab hosts a copy of the repository and contains the build, release and deployment pipelines
+
+Deployment to the local Docker environment is for demo purposes only, a real environment would run on Kubernetes or another cluster platform
 
 Start GitLab:
 
@@ -89,8 +114,7 @@ URL: https://gitlab.mra.local:8443 (credentials mra:Mra12345)
 
 ### 🔍 Code Quality (SonarQube)
 
-SonarQube analyses every module as its own project (`mra-<module>`) on branch and merge request pipelines and nightly on master,
-it comments on merge requests and a failed quality gate blocks the merge
+SonarQube analyses every module as its own project (`mra-<module>`) on branch and merge request pipelines and nightly on master
 
 Start SonarQube:
 
@@ -104,7 +128,7 @@ URL: https://sonar.mra.local:8443 (credentials mra:Mra12345Mra!)
 
 Start PostgreSQL (credentials mra:mra123):
 
-``` bash
+```bash
 make deploy-mra-db
 ```
 
@@ -114,7 +138,7 @@ RabbitMQ provides asynchronous communication between microservices. Services pub
 
 Start RabbitMQ:
 
-``` bash
+```bash
 make deploy-rabbitmq
 ```
 
@@ -124,8 +148,8 @@ Management UI: http://localhost:15672
 
 Start the observability stack:
 
-``` bash
-make deploy-grafana 
+```bash
+make deploy-grafana
 make deploy-elastic-agent
 ```
 
@@ -139,7 +163,7 @@ Grafana provides dashboards for application metrics, distributed traces, and inf
 
 URL: http://localhost:9444
 
-Prometheus scrapes metrics exposed by Spring Boot Actuator endpoints, Blackbox Exporter and
+Prometheus scrapes metrics exposed by Spring Boot Actuator endpoints and Blackbox Exporter and
 stores them for visualization and alerting in Grafana
 
 #### Blackbox Exporter
@@ -168,12 +192,12 @@ Elastic Agent collects Spring Boot ECS-structured application logs and forwards 
 
 ### 🧩 Build & Start Applications
 
-``` bash
+```bash
 make release-images
 make deploy-applications
 ```
 
-> ⚠️ **Warning:** Release builds the images and pushes them to Harbor. Deployment always pulls the images from Harbor, so wait for the Trivy scan of a fresh push to finish first
+> ⚠️ **Warning:** `make release-images` builds all images locally and pushes them to Harbor's snapshot project. Deployment always pulls the images from Harbor, so wait for the Trivy scan of a fresh push to finish first
 
 #### UI
 
@@ -203,7 +227,7 @@ This service explores a backend-mediated OAuth2/OIDC approach where valid access
 
 The existing SPA OAuth2 Authorization Code Flow remains fully supported and works as before. This allows both approaches to be evaluated side by side without changing the existing SPA authentication flow
 
-``` bash
+```bash
 make deploy-token-experimental
 ```
 
@@ -211,7 +235,7 @@ No public URL
 
 Dependencies:
 
-``` bash
+```bash
 make deploy-traefik-experimental
 make deploy-redis-experimental
 ```
@@ -232,7 +256,7 @@ This removes the containers and their associated named volumes, including persis
 
 The architecture is maintained as **Architecture as Code** using LikeC4
 
-``` bash
+```bash
 make start-c4
 ```
 
@@ -240,4 +264,4 @@ Viewer URL: http://localhost:5173
 
 The diagrams include product, operational platform, RabbitMQ, and runtime dependency views
 
-The LikeC4 model is defined in `/etc/c4/architecture.c4`
+The LikeC4 model is defined in `etc/c4/architecture.c4`

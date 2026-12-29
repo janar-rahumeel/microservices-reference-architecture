@@ -54,7 +54,6 @@ ensure_project_robot() {
     project_name=$1
     robot_secret=$2
 
-    # the scan job reads the vulnerability reports of the pushed images
     robot_permissions='[
       {
         "kind": "project",

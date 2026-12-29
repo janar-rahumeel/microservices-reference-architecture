@@ -17,4 +17,10 @@ if [ ! -f /etc/gitlab-runner/config.toml ]; then
         --env TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal
 fi
 
+sed -i \
+    -e "s/^concurrent = .*/concurrent = ${RUNNER_CONCURRENCY}/" \
+    -e "/^  request_concurrency = /d" \
+    -e "s/^\[\[runners\]\]$/&\n  request_concurrency = ${RUNNER_CONCURRENCY}/" \
+    /etc/gitlab-runner/config.toml
+
 exec gitlab-runner run --user=gitlab-runner --working-directory=/home/gitlab-runner

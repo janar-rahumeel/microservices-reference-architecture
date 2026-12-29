@@ -10,6 +10,9 @@
     "format:check": "prettier --check ."
   },
   "private": true,
+  "nx": {
+    "includedScripts": []
+  },
   "dependencies": {
     "@angular/animations": "~22.3.4",
     "@angular/cdk": "~22.3.4",

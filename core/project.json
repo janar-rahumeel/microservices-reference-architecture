@@ -1,0 +1,8 @@
+{
+  "name": "core",
+  "namedInputs": {
+    "image": [
+      "{workspaceRoot}/etc/docker/java.Dockerfile"
+    ]
+  }
+}
