@@ -4,7 +4,7 @@
     - key: maven
       paths:
         - .m2/
-        - ui/target/node/
+        - apps/ui/target/node/
   before_script:
     - mkdir -p .m2 && ln -sfn "${CI_PROJECT_DIR}/.m2" "${HOME}/.m2"
 
@@ -17,7 +17,7 @@
     - key: maven
       paths:
         - .m2/
-        - ui/target/node/
+        - apps/ui/target/node/
     - key: nx
       paths:
         - target/node/

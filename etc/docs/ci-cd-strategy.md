@@ -36,6 +36,8 @@ A nightly pipeline additionally builds and analyses every module on master, so t
 
 ## 4. Change Impact
 
+The repository separates the two kinds of modules: the services and the UI under `apps` are released and deployed, the shared libraries under `libs` are never released on their own and reach production only inside the apps that use them.
+
 ### 4.1. Production and Verification Changes
 
 Every module distinguishes two kinds of files:

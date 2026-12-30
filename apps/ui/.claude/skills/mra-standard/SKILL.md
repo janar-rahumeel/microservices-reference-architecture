@@ -1,6 +1,6 @@
 ---
 name: mra-standard
-description: MRA frontend coding standard for the Angular UI. Use whenever writing, changing or reviewing code under ui/ (components, services, templates, forms, styles, build files), together with angular-developer. Covers code style and comments, components, accessibility and tooling.
+description: MRA frontend coding standard for the Angular UI. Use whenever writing, changing or reviewing code under apps/ui/ (components, services, templates, forms, styles, build files), together with angular-developer. Covers code style and comments, components, accessibility and tooling.
 ---
 
 # MRA Frontend Standard

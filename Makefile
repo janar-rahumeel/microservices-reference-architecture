@@ -69,22 +69,22 @@ push-gitlab:
 	git -c http.sslCAInfo=etc/certificate/root_ca.crt push -o ci.skip gitlab --tags
 
 start-ui:
-	$(MAKE) -C ui start
+	$(MAKE) -C apps/ui start
 
 start-token-experimental:
-	mvnw -pl token -am -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
+	mvnw -pl apps/token -am -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
 
 start-gateway:
-	mvnw -pl gateway -am -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
+	mvnw -pl apps/gateway -am -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
 
 start-core:
-	mvnw -pl core -am -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
+	mvnw -pl apps/core -am -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
 
 start-feature:
-	mvnw -pl feature -am -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
+	mvnw -pl apps/feature -am -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
 
 start-worker:
-	mvnw -pl worker -am -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
+	mvnw -pl apps/worker -am -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=local" spring-boot:run
 
 nx-bootstrap:
 	mvnw -B -q -N frontend:install-node-and-npm@nx-node
@@ -95,11 +95,11 @@ nx:
 
 # Maven instead of Nx: the Nx Maven batch runner ignores -D, so tests and Spotless could not be skipped (nrwl/nx#38231)
 package-applications:
-	mvnw -pl gateway,core,feature,worker,token -am package -DskipTests -Dplugin.spotless.skip=true
+	mvnw -pl apps/gateway,apps/core,apps/feature,apps/worker,apps/token -am package -DskipTests -Dplugin.spotless.skip=true
 
 # Maven instead of Nx: the Nx Maven batch runner ignores -D, so tests and Prettier could not be skipped (nrwl/nx#38231)
 package-ui:
-	mvnw -pl ui -am package -DskipTests -Dplugin.prettier.skip=true
+	mvnw -pl apps/ui -am package -DskipTests -Dplugin.prettier.skip=true
 
 image-%:
 	docker build \
@@ -109,7 +109,7 @@ image-%:
 		--build-arg IMAGE_REVISION=$(shell git rev-parse HEAD) \
 		-t $(IMAGE_REGISTRY)$(IMAGE_PROJECT)/$*:$(IMAGE_TAG) \
 		-t $(IMAGE_REGISTRY)$(IMAGE_PROJECT)/$*:latest \
-		$*
+		apps/$*
 
 image-ui:
 	docker build \

@@ -4,7 +4,7 @@
     <option name="FRAME_DEACTIVATION_UPDATE_POLICY" value="UnknownPolicyInFreeMode" />
     <module name="microservices-reference-architecture-token" />
     <option name="SPRING_BOOT_MAIN_CLASS" value="ee.geckosolutions.mra.token.TokenApplication" />
-    <option name="WORKING_DIRECTORY" value="file://$PROJECT_DIR$/token" />
+    <option name="WORKING_DIRECTORY" value="file://$PROJECT_DIR$/apps/token" />
     <extension name="coverage">
       <pattern>
         <option name="PATTERN" value="ee.geckosolutions.mra.token.*" />

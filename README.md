@@ -13,6 +13,8 @@ CI pipelines with SonarQube quality gates on merge requests
 All services, shared libraries and the UI live in this one repository, a monorepo,
 yet every module is built, verified, released and deployed on its own
 
+The services and the UI live under `apps`, the shared libraries under `libs`
+
 See [CI/CD Strategy](etc/docs/ci-cd-strategy.md) for how changes are built, released and deployed
 
 ## 🧱 Monorepo Build (Nx)

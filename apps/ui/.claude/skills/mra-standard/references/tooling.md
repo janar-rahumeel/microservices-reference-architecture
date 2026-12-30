@@ -2,7 +2,7 @@
 
 ## Node
 
-- There is no global Node.js. The UI uses the Node that `frontend-maven-plugin` installs into `ui/target/node` (version from `node.version` in `ui/pom.xml`). `mvn clean` removes it until the next Maven build
+- There is no global Node.js. The UI uses the Node that `frontend-maven-plugin` installs into `apps/ui/target/node` (version from `node.version` in `apps/ui/pom.xml`). `mvn clean` removes it until the next Maven build
 
 ## Dependencies
 
@@ -20,7 +20,7 @@
 
 ## Formatting
 
-- Prettier (`.prettierrc.json`) formats everything under `ui/`; run `make format` before committing
+- Prettier (`.prettierrc.json`) formats everything under `apps/ui/`; run `make format` before committing
 - Maven checks formatting after `npm install`; `-Dplugin.prettier.skip` skips the check
 
 ## Skills
