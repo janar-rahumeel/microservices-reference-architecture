@@ -24,18 +24,18 @@ stages:
     when: always
     expire_in: 1 day
     paths:
-      - ${MODULE}/target/microservices-reference-architecture-*.jar
-      - ${MODULE}/target/dist/
-      - ${MODULE}/target/classes/
-      - ${MODULE}/target/test-classes/
-      - ${MODULE}/target/site/jacoco/jacoco.xml
-      - ${MODULE}/target/site/jacoco-it/jacoco.xml
-      - ${MODULE}/target/vitest/coverage/lcov.info
+      - ${MODULE_DIR}/target/microservices-reference-architecture-*.jar
+      - ${MODULE_DIR}/target/dist/
+      - ${MODULE_DIR}/target/classes/
+      - ${MODULE_DIR}/target/test-classes/
+      - ${MODULE_DIR}/target/site/jacoco/jacoco.xml
+      - ${MODULE_DIR}/target/site/jacoco-it/jacoco.xml
+      - ${MODULE_DIR}/target/vitest/coverage/lcov.info
       - .m2/repository/ee/geckosolutions/
     reports:
       junit:
-        - ${MODULE}/target/surefire-reports/TEST-*.xml
-        - ${MODULE}/target/failsafe-reports/TEST-*.xml
+        - ${MODULE_DIR}/target/surefire-reports/TEST-*.xml
+        - ${MODULE_DIR}/target/failsafe-reports/TEST-*.xml
 
 .sonar:
   extends: .maven
@@ -55,7 +55,7 @@ stages:
       paths:
         - .sonar/cache/
   script:
-    - CI_PIPELINE_ID="${PARENT_PIPELINE_ID}" sh mvnw -B -f "${MODULE}/pom.xml" org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+    - CI_PIPELINE_ID="${PARENT_PIPELINE_ID}" sh mvnw -B -f "${MODULE_DIR}/pom.xml" org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
 
 .package:
   extends: .registry

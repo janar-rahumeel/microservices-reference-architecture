@@ -2,7 +2,7 @@ FROM nginx/nginx-unprivileged:1.31-alpine@sha256:7ed6972cf804e680256d3dabe6e60e7
 
 COPY etc/docker/config/nginx/nginx.conf /etc/nginx/conf.d/default.conf
 
-COPY ui/target/dist/mra/browser/ /usr/share/nginx/html/
+COPY apps/ui/target/dist/mra/browser/ /usr/share/nginx/html/
 
 EXPOSE 8080
 

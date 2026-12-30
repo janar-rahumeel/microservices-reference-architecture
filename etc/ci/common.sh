@@ -26,3 +26,10 @@ use_image_project() {
     fi
     export IMAGE_PROJECT ROBOT_USERNAME ROBOT_SECRET IMAGE_TAG
 }
+
+module_dir() {
+    case "$1" in
+        common | common-test) echo "libs/$1" ;;
+        *) echo "apps/$1" ;;
+    esac
+}

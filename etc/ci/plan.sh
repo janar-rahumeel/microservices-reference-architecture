@@ -148,6 +148,7 @@ module_job() {
     fi
     echo "  variables:"
     echo "    MODULE: ${module}"
+    echo "    MODULE_DIR: $(module_dir "${module}")"
 }
 
 manual_rule() {

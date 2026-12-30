@@ -8,6 +8,7 @@
         <groupId>ee.geckosolutions</groupId>
         <artifactId>microservices-reference-architecture</artifactId>
         <version>${revision}</version>
+        <relativePath>../../pom.xml</relativePath>
     </parent>
 
     <groupId>ee.geckosolutions.microservices-reference-architecture</groupId>
@@ -129,7 +130,7 @@
                 <configuration>
                     <licenseSets>
                         <licenseSet>
-                            <header>${project.baseUri}../etc/license/commercial.txt</header>
+                            <header>${project.root.directory}/etc/license/commercial.txt</header>
                             <properties>
                                 <year>2026</year>
                             </properties>

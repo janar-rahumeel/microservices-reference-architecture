@@ -5,7 +5,7 @@
     <option name="ALTERNATIVE_JRE_PATH_ENABLED" value="true" />
     <module name="microservices-reference-architecture-feature" />
     <option name="SPRING_BOOT_MAIN_CLASS" value="ee.geckosolutions.mra.feature.FeatureApplication" />
-    <option name="WORKING_DIRECTORY" value="file://$PROJECT_DIR$/feature" />
+    <option name="WORKING_DIRECTORY" value="file://$PROJECT_DIR$/apps/feature" />
     <method v="2">
       <option name="Make" enabled="true" />
     </method>

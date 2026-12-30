@@ -33,14 +33,14 @@
     </properties>
 
     <modules>
-        <module>common-test</module>
-        <module>common</module>
-        <module>token</module>
-        <module>feature</module>
-        <module>gateway</module>
-        <module>core</module>
-        <module>worker</module>
-        <module>ui</module>
+        <module>libs/common-test</module>
+        <module>libs/common</module>
+        <module>apps/token</module>
+        <module>apps/feature</module>
+        <module>apps/gateway</module>
+        <module>apps/core</module>
+        <module>apps/worker</module>
+        <module>apps/ui</module>
     </modules>
 
     <dependencyManagement>

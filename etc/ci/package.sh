@@ -14,7 +14,7 @@ build_context() {
     if [ "${MODULE}" = "ui" ]; then
         echo "-f etc/docker/nginx.Dockerfile ."
     else
-        echo "-f etc/docker/java.Dockerfile --build-arg MODULE=${MODULE} ${MODULE}"
+        echo "-f etc/docker/java.Dockerfile --build-arg MODULE=${MODULE} ${MODULE_DIR}"
     fi
 }
 
