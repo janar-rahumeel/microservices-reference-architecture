@@ -43,7 +43,7 @@ CREATE TABLE customer_address
         FOREIGN KEY (customer_id) REFERENCES customer (id),
     CONSTRAINT uq_customer_address_customer_id_type
         UNIQUE (customer_id, type),
-    CONSTRAINT chk_customer_address_type
+    CONSTRAINT ck_customer_address_type
         CHECK (type IN ('CONTACT', 'BILLING'))
 );
 
@@ -117,10 +117,10 @@ CREATE TABLE customer_audit
         FOREIGN KEY (revision_end_id) REFERENCES revision (id)
 );
 
-CREATE INDEX idx_customer_audit_revision_id
+CREATE INDEX ix_customer_audit_revision_id
     ON customer_audit (revision_id);
 
-CREATE INDEX idx_customer_audit_revision_end_id
+CREATE INDEX ix_customer_audit_revision_end_id
     ON customer_audit (revision_end_id);
 
 --changeset janar.rahumeel:MRA-20-04-create-customer-address-audit-table
@@ -147,11 +147,11 @@ CREATE TABLE customer_address_audit
         FOREIGN KEY (revision_end_id) REFERENCES revision (id)
 );
 
-CREATE INDEX idx_customer_address_audit_revision_id
+CREATE INDEX ix_customer_address_audit_revision_id
     ON customer_address_audit (revision_id);
 
-CREATE INDEX idx_customer_address_audit_revision_end_id
+CREATE INDEX ix_customer_address_audit_revision_end_id
     ON customer_address_audit (revision_end_id);
 
-CREATE INDEX idx_customer_address_audit_customer_id
+CREATE INDEX ix_customer_address_audit_customer_id
     ON customer_address_audit (customer_id);

@@ -3,4 +3,6 @@ mra-db:5432:core:core:core-secret
 mra-db:5432:core:core_liquibase:core_liquibase-secret
 mra-db:5432:feature:feature:feature-secret
 mra-db:5432:feature:feature_liquibase:feature_liquibase-secret
+mra-db:5432:worker:worker:worker-secret
+mra-db:5432:worker:worker_liquibase:worker_liquibase-secret
 keycloak-db:5432:keycloak:keycloak:keycloak-secret

@@ -54,6 +54,28 @@
       "PassFile": "/.pgpass",
       "SSLMode": "prefer"
     },
+    "7": {
+      "Name": "worker (application user)",
+      "Group": "MRA",
+      "Host": "mra-db",
+      "Port": 5432,
+      "MaintenanceDB": "worker",
+      "Username": "worker",
+      "DBRestriction": "worker",
+      "PassFile": "/.pgpass",
+      "SSLMode": "prefer"
+    },
+    "8": {
+      "Name": "worker (Liquibase owner)",
+      "Group": "MRA",
+      "Host": "mra-db",
+      "Port": 5432,
+      "MaintenanceDB": "worker",
+      "Username": "worker_liquibase",
+      "DBRestriction": "worker",
+      "PassFile": "/.pgpass",
+      "SSLMode": "prefer"
+    },
     "4": {
       "Name": "keycloak",
       "Group": "Identity",

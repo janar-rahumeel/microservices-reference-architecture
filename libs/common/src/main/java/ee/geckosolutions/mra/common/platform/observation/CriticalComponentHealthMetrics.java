@@ -43,7 +43,7 @@ import org.springframework.scheduling.concurrent.SimpleAsyncTaskScheduler;
 public class CriticalComponentHealthMetrics implements InitializingBean, DisposableBean {
 
     private static final String GROUP = "critical";
-    private static final String METRIC_NAME = "application_critical_component_up";
+    private static final String METRIC_NAME = "application.critical.component.up";
 
     private final Map<String, AtomicBoolean> componentHealth = new ConcurrentHashMap<>();
     private final SimpleAsyncTaskScheduler taskScheduler = simpleAsyncTaskScheduler();

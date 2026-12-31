@@ -140,7 +140,7 @@ services:
       - ./config/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
       - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
-      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
+      test: [ "CMD", "su-exec", "rabbitmq", "rabbitmq-diagnostics", "-q", "ping" ]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -149,6 +149,7 @@ services:
       messaging:
         aliases:
           - rabbitmq.mra.local
+      observability:
 
   blackbox:
     image: prom/blackbox-exporter:v0.29.1-distroless@sha256:4d6d2d50ecabf3a0b10e8f6f5c4b14fc0c2326dcc2f7fe161668de722d5bf61e
@@ -375,6 +376,7 @@ services:
     volumes:
       - ./config/postgres/init-core.sql:/docker-entrypoint-initdb.d/init-core.sql:ro
       - ./config/postgres/init-feature.sql:/docker-entrypoint-initdb.d/init-feature.sql:ro
+      - ./config/postgres/init-worker.sql:/docker-entrypoint-initdb.d/init-worker.sql:ro
       - postgres-mra-data:/var/lib/postgresql
     networks:
       - mra-data
@@ -885,10 +887,13 @@ services:
     <<: *app
     image: ${MRA_IMAGE_REGISTRY:-}${MRA_IMAGE_PROJECT:-mra-snapshot}/worker:${MRA_IMAGE_TAG:-latest}
     depends_on:
+      mra-db:
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
     environment:
       <<: [ *app-environment, *app-rabbitmq-client, *app-tls-server ]
+      SPRING_DATASOURCE_URL: jdbc:postgresql://mra-db:5432/worker
       MANAGEMENT_SERVER_PORT: 8081
       SERVER_PORT: 443
     volumes:
@@ -898,6 +903,7 @@ services:
     mem_limit: 512m
     networks:
       messaging:
+      mra-data:
       observability:
 
   token-experimental:

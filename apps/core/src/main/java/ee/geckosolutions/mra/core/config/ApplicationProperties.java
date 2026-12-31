@@ -17,6 +17,7 @@
  */
 package ee.geckosolutions.mra.core.config;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,6 +25,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 import ee.geckosolutions.mra.common.platform.web.security.ServerCredential;
 import ee.geckosolutions.mra.common.platform.web.security.Sha256Hash;
@@ -42,6 +44,8 @@ public class ApplicationProperties {
     @Valid
     private final Security security = new Security();
     private final Keycloak keycloak = new Keycloak();
+    @Valid
+    private final Outbox outbox = new Outbox();
 
     @Getter
     @Setter
@@ -69,6 +73,36 @@ public class ApplicationProperties {
     public static class Keycloak {
 
         private List<String> requiredActions = new ArrayList<>(List.of("UPDATE_PASSWORD"));
+
+    }
+
+    @Getter
+    @Setter
+    public static class Outbox {
+
+        @Valid
+        private final Resubmission resubmission = new Resubmission();
+
+        @NotNull
+        private Duration confirmTimeout = Duration.ofSeconds(5);
+
+        @NotNull
+        private Duration metricsRefreshInterval = Duration.ofSeconds(15);
+
+        @Getter
+        @Setter
+        public static class Resubmission {
+
+            @NotNull
+            private Duration interval = Duration.ofSeconds(30);
+
+            @NotNull
+            private Duration minimumAge = Duration.ofSeconds(30);
+
+            @Positive
+            private int batchSize = 100;
+
+        }
 
     }
 

@@ -17,21 +17,27 @@
  */
 package ee.geckosolutions.mra.worker.context.customer.adapter.in.messaging;
 
+import java.util.UUID;
+
 import ee.geckosolutions.mra.common.contract.customer.messaging.dto.CustomerCreatedEventV1;
 import ee.geckosolutions.mra.worker.context.customer.adapter.in.messaging.config.CustomerRabbitConfiguration;
+import ee.geckosolutions.mra.worker.context.customer.application.CustomerEventService;
 
-import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.amqp.support.AmqpHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
 
-@Slf4j
 @Component
+@RequiredArgsConstructor
 public class CustomerEventListener {
 
+    private final CustomerEventService customerEventService;
+
     @RabbitListener(queues = CustomerRabbitConfiguration.EVENTS_QUEUE_NAME)
-    public void onCustomerCreated(@Header(value = "traceparent") String traceparent, CustomerCreatedEventV1 event) {
-        log.info("[{}] Do something reasonable when a new customer has been created - {}", traceparent, event.id());
+    public void onCustomerCreated(@Header(AmqpHeaders.MESSAGE_ID) String messageId, CustomerCreatedEventV1 event) {
+        customerEventService.handleCustomerCreated(UUID.fromString(messageId), event.id());
     }
 
 }

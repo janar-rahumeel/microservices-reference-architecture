@@ -21,8 +21,13 @@ import java.util.UUID;
 
 import ee.geckosolutions.mra.common.domain.DomainEvent;
 import ee.geckosolutions.mra.common.domain.DomainEventType;
+import ee.geckosolutions.mra.common.domain.identifier.UuidV7;
 
-public record CustomerUpdatedEvent(UUID id) implements DomainEvent<UUID> {
+public record CustomerUpdatedEvent(UUID eventId, UUID id) implements DomainEvent<UUID> {
+
+    public static CustomerUpdatedEvent of(UUID id) {
+        return new CustomerUpdatedEvent(UuidV7.generate(), id);
+    }
 
     @Override
     public DomainEventType type() {

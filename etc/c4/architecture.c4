@@ -191,6 +191,10 @@ model {
           description "Queue consumed by Worker Service"
         }
 
+        queue workerDeadLetterQueue "Worker Dead Letter Queue" {
+          description "Messages the Worker Service failed to process on every attempt"
+        }
+
         queue phantomQueue "Additional Service Queues" {
           #phantom
 
@@ -199,6 +203,7 @@ model {
 
         domainExchange -> workerQueue "Domain events"
         domainExchange -> phantomQueue "Domain events"
+        workerQueue -> workerDeadLetterQueue "Failed messages"
       }
     }
 
@@ -211,12 +216,17 @@ model {
       description "Database infrastructure provided by the operational platform"
 
       database coreDatabase "Core Service PostgreSQL" {
-        description "Business data storage"
+        description "Business data storage and event outbox"
         icon tech:postgresql
       }
 
       database featureDatabase "Feature Service PostgreSQL" {
         description "Feature flag states and console sessions"
+        icon tech:postgresql
+      }
+
+      database workerDatabase "Worker Service PostgreSQL" {
+        description "Processed message ids"
         icon tech:postgresql
       }
 
@@ -339,6 +349,8 @@ model {
 
   mra.feature -> platform.database.featureDatabase "Feature flag data"
 
+  mra.worker -> platform.database.workerDatabase "Processed message ids"
+
   mra.phantomOneToN -> platform.database.phantomOneToNDatabase "Business data"
 
 
@@ -381,6 +393,8 @@ model {
   mra.worker -> platform.observability.prometheus "Metrics"
 
   mra.feature -> platform.observability.prometheus "Metrics"
+
+  platform.messaging.rabbitmq -> platform.observability.prometheus "Queue metrics"
 
   mra.phantomOneToN -> platform.observability.prometheus "Metrics"
 

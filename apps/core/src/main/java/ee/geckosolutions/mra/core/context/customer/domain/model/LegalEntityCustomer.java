@@ -42,7 +42,7 @@ public class LegalEntityCustomer extends Customer {
 
     public static LegalEntityCustomer createNew(String name, String registrationCode) {
         LegalEntityCustomer legalEntityCustomer = new LegalEntityCustomer(UuidV7.generate(), name, registrationCode);
-        legalEntityCustomer.registerEvent(new CustomerCreatedEvent(legalEntityCustomer.getId()));
+        legalEntityCustomer.registerEvent(CustomerCreatedEvent.of(legalEntityCustomer.getId()));
         return legalEntityCustomer;
     }
 
@@ -50,7 +50,7 @@ public class LegalEntityCustomer extends Customer {
         LegalEntityCustomer legalEntityCustomer = new LegalEntityCustomer(getId(), name, registrationCode);
         if (!Objects.equals(this.name, legalEntityCustomer.name)
                 || !Objects.equals(this.registrationCode, legalEntityCustomer.registrationCode)) {
-            legalEntityCustomer.registerEvent(new CustomerUpdatedEvent(getId()));
+            legalEntityCustomer.registerEvent(CustomerUpdatedEvent.of(getId()));
         }
         return legalEntityCustomer;
     }
