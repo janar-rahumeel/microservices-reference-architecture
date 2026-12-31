@@ -17,18 +17,45 @@
  */
 package ee.geckosolutions.mra.worker.test;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import ee.geckosolutions.mra.common.test.TestContainers;
+
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
+import org.testcontainers.images.builder.Transferable;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 @TestConfiguration(proxyBeanMethods = false)
 public class IntegrationTestConfiguration {
 
+    private static final String DEFINITIONS_PATH = "/etc/rabbitmq/definitions.json";
+
     @Bean
     @ServiceConnection
-    RabbitMQContainer rabbitMqContainer() {
-        return new RabbitMQContainer("rabbitmq:4.3-alpine");
+    PostgreSQLContainer postgreSqlContainer() {
+        return new PostgreSQLContainer(TestContainers.POSTGRESQL_DOCKER_IMAGE_NAME);
+    }
+
+    @Bean
+    @ServiceConnection
+    RabbitMQContainer rabbitMqContainer() throws IOException {
+        return new RabbitMQContainer(TestContainers.RABBITMQ_DOCKER_IMAGE_NAME).withAdminUser("admin")
+                .withAdminPassword("admin")
+                .withCopyToContainer(Transferable.of(definitionsWithShortRetryDelay()), DEFINITIONS_PATH)
+                .withCopyToContainer(
+                        Transferable.of(
+                                "definitions.import_backend = local_filesystem\ndefinitions.local.path = " + DEFINITIONS_PATH),
+                        "/etc/rabbitmq/conf.d/90-definitions.conf");
+    }
+
+    private static String definitionsWithShortRetryDelay() throws IOException {
+        return Files.readString(Path.of("../../etc/docker/config/rabbitmq/definitions.json"))
+                .replaceFirst("\"delayed-retry-min\": \\d+", "\"delayed-retry-min\": 100");
     }
 
 }

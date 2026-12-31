@@ -21,6 +21,7 @@ import ee.geckosolutions.mra.common.context.customer.adapter.CustomerRabbitContr
 
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
@@ -31,10 +32,17 @@ import org.springframework.context.annotation.Configuration;
 public class CustomerRabbitConfiguration {
 
     public static final String EVENTS_QUEUE_NAME = "mra.worker.customer.events";
+    public static final String EVENTS_DEAD_LETTER_QUEUE_NAME = EVENTS_QUEUE_NAME + ".dlq";
+    public static final String DEAD_LETTER_EXCHANGE_NAME = "mra.dlx";
 
     @Bean
     Queue customerEventsQueue() {
         return QueueBuilder.durable(EVENTS_QUEUE_NAME).quorum().build();
+    }
+
+    @Bean
+    Queue customerEventsDeadLetterQueue() {
+        return QueueBuilder.durable(EVENTS_DEAD_LETTER_QUEUE_NAME).quorum().build();
     }
 
     @Bean
@@ -43,10 +51,20 @@ public class CustomerRabbitConfiguration {
     }
 
     @Bean
+    DirectExchange deadLetterExchange() {
+        return new DirectExchange(DEAD_LETTER_EXCHANGE_NAME);
+    }
+
+    @Bean
     Binding customerEventsBinding(Queue customerEventsQueue, TopicExchange customerExchange) {
         return BindingBuilder.bind(customerEventsQueue)
                 .to(customerExchange)
                 .with(CustomerRabbitContract.RoutingKeys.CUSTOMER_CREATED_EVENT);
+    }
+
+    @Bean
+    Binding customerEventsDeadLetterBinding(Queue customerEventsDeadLetterQueue, DirectExchange deadLetterExchange) {
+        return BindingBuilder.bind(customerEventsDeadLetterQueue).to(deadLetterExchange).with(EVENTS_DEAD_LETTER_QUEUE_NAME);
     }
 
 }

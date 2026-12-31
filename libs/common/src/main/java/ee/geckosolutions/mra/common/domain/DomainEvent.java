@@ -12,7 +12,11 @@
  */
 package ee.geckosolutions.mra.common.domain;
 
+import java.util.UUID;
+
 public interface DomainEvent<ID> {
+
+    UUID eventId();
 
     ID id();
 

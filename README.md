@@ -134,9 +134,15 @@ Start PostgreSQL (credentials mra:mra123):
 make deploy-mra-db
 ```
 
+The databases of the core, feature and worker services are created together with the volume. If the volume is older than the worker database, see [Rollout](etc/docs/reliable-messaging.md#8-rollout)
+
 ### 🐇 Messaging (RabbitMQ)
 
 RabbitMQ provides asynchronous communication between microservices. Services publish and consume domain events using exchanges and routing keys, enabling reliable, loosely coupled, event-driven workflows
+
+Events are published through a transactional outbox and consumed idempotently, messages that keep failing end up in a dead letter queue. See [Reliable Messaging](etc/docs/reliable-messaging.md)
+
+> 💡 **Note:** The outbox uses the Spring Modulith event publication registry. Once [Namastack Outbox](https://github.com/namastack/namastack-outbox) is mature enough, it can be adopted through the Spring Modulith integration (`spring.modulith.events.externalization.mode=outbox`). It would add event ordering per key and coordination between several service instances, and replace the custom publisher and resubmission code
 
 Start RabbitMQ:
 

@@ -14,6 +14,9 @@ package ee.geckosolutions.mra.common.platform.autoconfigure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
 import ee.geckosolutions.mra.common.platform.observation.CommonObservationAspect;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +28,7 @@ import org.springframework.boot.micrometer.observation.autoconfigure.Observation
 import org.springframework.boot.restclient.RestClientCustomizer;
 import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.zalando.logbook.Strategy;
 import org.zalando.logbook.autoconfigure.LogbookAutoConfiguration;
 import org.zalando.logbook.core.BodyOnlyIfStatusAtLeastStrategy;
@@ -168,6 +172,21 @@ class CommonPlatformAutoConfigurationTest {
     }
 
     @Test
+    void shouldRunScheduledMethods() {
+        // given
+        ApplicationContextRunner applicationContextRunner = contextRunner.withBean(ScheduledTask.class)
+                .withConfiguration(AutoConfigurations.of(JacksonAutoConfiguration.class))
+                .withClassLoader(new FilteredClassLoader("org.zalando.logbook", "org.springframework.boot.restclient"));
+
+        // when
+        applicationContextRunner.run(context -> {
+
+            // then
+            assertThat(context.getBean(ScheduledTask.class).executed.await(5, TimeUnit.SECONDS)).isTrue();
+        });
+    }
+
+    @Test
     void shouldCreateRabbitJsonMessageConverter() {
         // given
         ApplicationContextRunner applicationContextRunner = contextRunner
@@ -197,6 +216,17 @@ class CommonPlatformAutoConfigurationTest {
             // then
             assertThat(context).doesNotHaveBean(JacksonJsonMessageConverter.class);
         });
+    }
+
+    static class ScheduledTask {
+
+        private final CountDownLatch executed = new CountDownLatch(1);
+
+        @Scheduled(fixedDelay = 1000)
+        void execute() {
+            executed.countDown();
+        }
+
     }
 
 }

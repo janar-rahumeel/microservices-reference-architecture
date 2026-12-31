@@ -35,6 +35,7 @@ import org.springframework.boot.restclient.RestClientCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.task.TaskDecorator;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.security.concurrent.DelegatingSecurityContextRunnable;
 import org.zalando.logbook.Strategy;
 import org.zalando.logbook.StructuredHttpLogFormatter;
@@ -46,6 +47,7 @@ import org.zalando.logbook.spring.LogbookClientHttpRequestInterceptor;
 import tools.jackson.databind.json.JsonMapper;
 
 @Slf4j
+@EnableScheduling
 @AutoConfiguration(beforeName = "org.zalando.logbook.ecs.autoconfigure.LogbookEcsAutoConfiguration")
 @EnableConfigurationProperties(PlatformProperties.class)
 public class CommonPlatformAutoConfiguration {

@@ -1,0 +1,19 @@
+CREATE ROLE worker_liquibase WITH LOGIN PASSWORD 'worker_liquibase-secret';
+CREATE ROLE worker WITH LOGIN PASSWORD 'worker-secret';
+
+CREATE DATABASE worker OWNER worker_liquibase;
+REVOKE ALL ON DATABASE worker FROM PUBLIC;
+GRANT CONNECT ON DATABASE worker TO worker;
+
+\connect worker
+
+CREATE SCHEMA liquibase AUTHORIZATION worker_liquibase;
+
+ALTER SCHEMA public OWNER TO worker_liquibase;
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO worker;
+
+ALTER DEFAULT PRIVILEGES FOR ROLE worker_liquibase IN SCHEMA public
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO worker;
+ALTER DEFAULT PRIVILEGES FOR ROLE worker_liquibase IN SCHEMA public
+    GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO worker;

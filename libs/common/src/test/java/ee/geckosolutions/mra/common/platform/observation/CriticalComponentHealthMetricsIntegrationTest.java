@@ -67,7 +67,7 @@ class CriticalComponentHealthMetricsIntegrationTest {
     void shouldReportDatabaseDownWhenH2IsStopped() {
         // given
         await().untilAsserted(
-                () -> assertThat(meterRegistry.get("application_critical_component_up").tag("component", "db").gauge().value())
+                () -> assertThat(meterRegistry.get("application.critical.component.up").tag("component", "db").gauge().value())
                         .isEqualTo(1.0));
 
         // when
@@ -75,7 +75,7 @@ class CriticalComponentHealthMetricsIntegrationTest {
 
         // then
         await().untilAsserted(
-                () -> assertThat(meterRegistry.get("application_critical_component_up").tag("component", "db").gauge().value())
+                () -> assertThat(meterRegistry.get("application.critical.component.up").tag("component", "db").gauge().value())
                         .isEqualTo(0.0));
     }
 

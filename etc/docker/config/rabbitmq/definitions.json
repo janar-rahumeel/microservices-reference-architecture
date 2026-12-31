@@ -31,5 +31,24 @@
       "write": ".*",
       "read": ".*"
     }
+  ],
+  "policies": [
+    {
+      "vhost": "/",
+      "name": "mra.worker.customer.events",
+      "pattern": "^mra\\.worker\\.customer\\.events$",
+      "apply-to": "quorum_queues",
+      "priority": 0,
+      "definition": {
+        "dead-letter-exchange": "mra.dlx",
+        "dead-letter-routing-key": "mra.worker.customer.events.dlq",
+        "dead-letter-strategy": "at-least-once",
+        "delayed-retry-max": 60000,
+        "delayed-retry-min": 5000,
+        "delayed-retry-type": "failed",
+        "delivery-limit": 5,
+        "overflow": "reject-publish"
+      }
+    }
   ]
 }

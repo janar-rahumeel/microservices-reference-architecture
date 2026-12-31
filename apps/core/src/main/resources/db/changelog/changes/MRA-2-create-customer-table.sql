@@ -4,13 +4,14 @@
 --comment: Create customer table
 CREATE TABLE customer
 (
-    id                           UUID PRIMARY KEY DEFAULT uuidv7(),
+    id                           UUID DEFAULT uuidv7(),
     type                         TEXT NOT NULL,
     first_name                   TEXT,
     last_name                    TEXT,
     personal_identification_code TEXT,
     name                         TEXT,
-    registration_code            TEXT
+    registration_code            TEXT,
+    CONSTRAINT pk_customer PRIMARY KEY (id)
 );
 
 ALTER TABLE customer
@@ -20,7 +21,7 @@ ALTER TABLE customer
     ADD CONSTRAINT uq_customer_registration_code UNIQUE (registration_code);
 
 ALTER TABLE customer
-    ADD CONSTRAINT chk_customer_fields_by_type CHECK (
+    ADD CONSTRAINT ck_customer_fields_by_type CHECK (
         (type = 'PERSON'
             AND first_name IS NOT NULL
             AND last_name IS NOT NULL

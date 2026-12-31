@@ -3,6 +3,11 @@
   "namedInputs": {
     "image": [
       "{workspaceRoot}/etc/docker/java.Dockerfile"
+    ],
+    "verification": [
+      "production",
+      "{projectRoot}/src/test/**/*",
+      "{workspaceRoot}/etc/docker/config/rabbitmq/definitions.json"
     ]
   }
 }

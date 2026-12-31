@@ -51,7 +51,7 @@ public class PersonCustomer extends Customer {
 
     public static PersonCustomer createNew(String firstName, String lastName, String personalIdentificationCode) {
         PersonCustomer personCustomer = new PersonCustomer(UuidV7.generate(), firstName, lastName, personalIdentificationCode);
-        personCustomer.registerEvent(new CustomerCreatedEvent(personCustomer.getId()));
+        personCustomer.registerEvent(CustomerCreatedEvent.of(personCustomer.getId()));
         return personCustomer;
     }
 
@@ -59,7 +59,7 @@ public class PersonCustomer extends Customer {
         PersonCustomer personCustomer = new PersonCustomer(getId(), firstName, lastName, personalIdentificationCode);
         if (!Objects.equals(this.firstName, personCustomer.firstName) || !Objects.equals(this.lastName, personCustomer.lastName)
                 || !Objects.equals(this.personalIdentificationCode, personCustomer.personalIdentificationCode)) {
-            personCustomer.registerEvent(new CustomerUpdatedEvent(getId()));
+            personCustomer.registerEvent(CustomerUpdatedEvent.of(getId()));
         }
         return personCustomer;
     }
