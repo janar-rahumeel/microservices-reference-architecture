@@ -57,7 +57,7 @@ public class ApplicationProperties {
             private String username;
 
             @NotNull
-            private Sha256Hash password;
+            private Sha256Hash passwordHash;
 
         }
 

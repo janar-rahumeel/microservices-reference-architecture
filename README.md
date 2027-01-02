@@ -53,7 +53,7 @@ service configuration
 > - **TLS and Basic Auth:** Internal service-to-service communication security
 >
 > For **demo purposes**, the configuration is intentionally simplified to make local setup and testing easier.
->
+> 
 > For **production**, see [Security Considerations](etc/docs/security-considerations.md).
 
 ### 🌐 Ingress & Routing
@@ -133,8 +133,6 @@ Start PostgreSQL (credentials mra:mra123):
 ```bash
 make deploy-mra-db
 ```
-
-The databases of the core, feature and worker services are created together with the volume. If the volume is older than the worker database, see [Rollout](etc/docs/reliable-messaging.md#8-rollout)
 
 ### 🐇 Messaging (RabbitMQ)
 

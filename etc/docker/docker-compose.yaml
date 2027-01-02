@@ -19,6 +19,9 @@ x-harbor: &harbor
 x-app-environment: &app-environment
   MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://tempo:4317
 
+x-app-secrets: &app-secrets
+  SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+
 x-app-rabbitmq-client: &app-rabbitmq-client
   SPRING_RABBITMQ_HOST: rabbitmq.mra.local
   SPRING_RABBITMQ_SSL_ENABLED: "true"
@@ -129,6 +132,7 @@ services:
 
   rabbitmq:
     image: rabbitmq:4.3-management-alpine@sha256:3674bd227fb0f710a1b3808eabd57d29d0f36afcb592781b9cbcfdee9871c204
+    hostname: rabbitmq
     ports:
       - "5671:5671"
       - "15672:15672"
@@ -782,7 +786,7 @@ services:
     <<: *app
     image: ${MRA_IMAGE_REGISTRY:-}${MRA_IMAGE_PROJECT:-mra-snapshot}/gateway:${MRA_IMAGE_TAG:-latest}
     environment:
-      <<: *app-environment
+      <<: [ *app-environment, *app-secrets ]
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/realms/mra/protocol/openid-connect/certs
       SPRING_SSL_BUNDLE_PEM_CLIENT_TRUSTSTORE_CERTIFICATE: file:/certs/internal-server_ca.crt
       SPRING_HTTP_SERVICECLIENT_CORE_BASEURL: https://core.mra.local
@@ -792,11 +796,14 @@ services:
       MANAGEMENT_SERVER_PORT: 8081
       APPLICATION_SECURITY_CORS_ALLOWEDORIGINS: https://ui.mra.local:8443
       APPLICATION_HTTP_SERVICECLIENT_CORE_USERNAME: gateway
-      APPLICATION_HTTP_SERVICECLIENT_CORE_PASSWORD: gateway-secret
       APPLICATION_HTTP_SERVICECLIENT_FEATURE_USERNAME: gateway
-      APPLICATION_HTTP_SERVICECLIENT_FEATURE_PASSWORD: gateway-secret
     volumes:
       - ./config/internal-server_ca.crt:/certs/internal-server_ca.crt:ro
+    secrets:
+      - source: gateway-service-password
+        target: application.http.serviceclient.core.password
+      - source: gateway-service-password
+        target: application.http.serviceclient.feature.password
     mem_limit: 512m
     networks:
       edge:
@@ -813,7 +820,7 @@ services:
       rabbitmq:
         condition: service_healthy
     environment:
-      <<: [ *app-environment, *app-rabbitmq-client, *app-tls-server ]
+      <<: [ *app-environment, *app-secrets, *app-rabbitmq-client, *app-tls-server ]
       SPRING_DATASOURCE_URL: jdbc:postgresql://mra-db:5432/core
       SPRING_LIQUIBASE_CONTEXTS: demo
       SPRING_SSL_BUNDLE_PEM_CLIENT_TRUSTSTORE_CERTIFICATE: file:/certs/internal-server_ca.crt
@@ -822,16 +829,28 @@ services:
       SPRING_HTTP_SERVICECLIENT_FEATURE_SSL_BUNDLE: client
       MANAGEMENT_SERVER_PORT: 8081
       APPLICATION_SECURITY_SERVERCREDENTIALS_0_USERNAME: gateway
-      APPLICATION_SECURITY_SERVERCREDENTIALS_0_PASSWORD: Hguq5QpuIAbYlPnmTFOhMX5gMvS6Z98IGZ1TeMWUjOY=
+      APPLICATION_SECURITY_SERVERCREDENTIALS_0_PASSWORDHASH: $${gateway-service-password-hash}
       APPLICATION_SECURITY_SERVERCREDENTIALS_1_USERNAME: feature
-      APPLICATION_SECURITY_SERVERCREDENTIALS_1_PASSWORD: 92r5FXLtEs3hrBTJz3IMpJ2NUbqXXNRZ4U5qgtMJ5Ik=
+      APPLICATION_SECURITY_SERVERCREDENTIALS_1_PASSWORDHASH: $${feature-service-password-hash}
       APPLICATION_HTTP_SERVICECLIENT_FEATURE_USERNAME: core
-      APPLICATION_HTTP_SERVICECLIENT_FEATURE_PASSWORD: core-secret
       SERVER_PORT: 443
     volumes:
       - ./config/internal-server_ca.crt:/certs/internal-server_ca.crt:ro
       - ./config/internal-server.crt:/certs/internal-server.crt:ro
       - ./config/internal-server.key:/certs/internal-server.key:ro
+    secrets:
+      - source: core-liquibase-password
+        target: spring.liquibase.password
+      - source: core-db-password
+        target: spring.datasource.password
+      - source: rabbitmq-password
+        target: spring.rabbitmq.password
+      - source: keycloak-user-provisioning-client-secret
+        target: spring.security.oauth2.client.registration.keycloak.client-secret
+      - source: core-service-password
+        target: application.http.serviceclient.feature.password
+      - gateway-service-password-hash
+      - feature-service-password-hash
     mem_limit: 512m
     networks:
       mra-api:
@@ -849,7 +868,7 @@ services:
       mra-db:
         condition: service_healthy
     environment:
-      <<: [ *app-environment, *app-tls-server ]
+      <<: [ *app-environment, *app-secrets, *app-tls-server ]
       SPRING_DATASOURCE_URL: jdbc:postgresql://mra-db:5432/feature
       SPRING_SSL_BUNDLE_PEM_CLIENT_TRUSTSTORE_CERTIFICATE: file:/certs/internal-server_ca.crt
       SPRING_HTTP_SERVICECLIENT_CORE_BASEURL: https://core.mra.local
@@ -857,13 +876,12 @@ services:
       MANAGEMENT_SERVER_PORT: 8081
       APPLICATION_KEYCLOAK_BASEURL: http://keycloak:8080
       APPLICATION_SECURITY_SERVERCREDENTIALS_0_USERNAME: core
-      APPLICATION_SECURITY_SERVERCREDENTIALS_0_PASSWORD: yUynUfkubQSGqz2cFEniHCOsrsIbaNyRIt+N2Ab26zU=
+      APPLICATION_SECURITY_SERVERCREDENTIALS_0_PASSWORDHASH: $${core-service-password-hash}
       APPLICATION_SECURITY_SERVERCREDENTIALS_1_USERNAME: gateway
-      APPLICATION_SECURITY_SERVERCREDENTIALS_1_PASSWORD: Hguq5QpuIAbYlPnmTFOhMX5gMvS6Z98IGZ1TeMWUjOY=
+      APPLICATION_SECURITY_SERVERCREDENTIALS_1_PASSWORDHASH: $${gateway-service-password-hash}
       APPLICATION_SECURITY_SERVERCREDENTIALS_2_USERNAME: postman
-      APPLICATION_SECURITY_SERVERCREDENTIALS_2_PASSWORD: B2PMvylpFcRSkJZLQrj8TJWgJGKM5gvmTbyEYZQ7cBo=
+      APPLICATION_SECURITY_SERVERCREDENTIALS_2_PASSWORDHASH: $${postman-service-password-hash}
       APPLICATION_HTTP_SERVICECLIENT_CORE_USERNAME: feature
-      APPLICATION_HTTP_SERVICECLIENT_CORE_PASSWORD: feature-secret
       SERVER_PORT: 443
     ports:
       - "127.0.0.1:9004:8081"
@@ -871,6 +889,18 @@ services:
       - ./config/internal-server_ca.crt:/certs/internal-server_ca.crt:ro
       - ./config/internal-server.crt:/certs/internal-server.crt:ro
       - ./config/internal-server.key:/certs/internal-server.key:ro
+    secrets:
+      - source: feature-liquibase-password
+        target: spring.liquibase.password
+      - source: feature-db-password
+        target: spring.datasource.password
+      - source: keycloak-feature-client-secret
+        target: spring.security.oauth2.client.registration.keycloak.client-secret
+      - source: feature-service-password
+        target: application.http.serviceclient.core.password
+      - core-service-password-hash
+      - gateway-service-password-hash
+      - postman-service-password-hash
     mem_limit: 512m
     networks:
       edge:
@@ -892,7 +922,7 @@ services:
       rabbitmq:
         condition: service_healthy
     environment:
-      <<: [ *app-environment, *app-rabbitmq-client, *app-tls-server ]
+      <<: [ *app-environment, *app-secrets, *app-rabbitmq-client, *app-tls-server ]
       SPRING_DATASOURCE_URL: jdbc:postgresql://mra-db:5432/worker
       MANAGEMENT_SERVER_PORT: 8081
       SERVER_PORT: 443
@@ -900,6 +930,13 @@ services:
       - ./config/internal-server_ca.crt:/certs/internal-server_ca.crt:ro
       - ./config/internal-server.crt:/certs/internal-server.crt:ro
       - ./config/internal-server.key:/certs/internal-server.key:ro
+    secrets:
+      - source: worker-liquibase-password
+        target: spring.liquibase.password
+      - source: worker-db-password
+        target: spring.datasource.password
+      - source: rabbitmq-password
+        target: spring.rabbitmq.password
     mem_limit: 512m
     networks:
       messaging:
@@ -950,6 +987,40 @@ services:
     volumes:
       - ../c4:/data
     command: start
+
+secrets:
+  core-db-password:
+    file: ./secrets/core-db-password
+  core-liquibase-password:
+    file: ./secrets/core-liquibase-password
+  core-service-password:
+    file: ./secrets/core-service-password
+  core-service-password-hash:
+    file: ./secrets/core-service-password-hash
+  feature-db-password:
+    file: ./secrets/feature-db-password
+  feature-liquibase-password:
+    file: ./secrets/feature-liquibase-password
+  feature-service-password:
+    file: ./secrets/feature-service-password
+  feature-service-password-hash:
+    file: ./secrets/feature-service-password-hash
+  gateway-service-password:
+    file: ./secrets/gateway-service-password
+  gateway-service-password-hash:
+    file: ./secrets/gateway-service-password-hash
+  keycloak-feature-client-secret:
+    file: ./secrets/keycloak-feature-client-secret
+  keycloak-user-provisioning-client-secret:
+    file: ./secrets/keycloak-user-provisioning-client-secret
+  postman-service-password-hash:
+    file: ./secrets/postman-service-password-hash
+  rabbitmq-password:
+    file: ./secrets/rabbitmq-password
+  worker-db-password:
+    file: ./secrets/worker-db-password
+  worker-liquibase-password:
+    file: ./secrets/worker-liquibase-password
 
 volumes:
   secrets:

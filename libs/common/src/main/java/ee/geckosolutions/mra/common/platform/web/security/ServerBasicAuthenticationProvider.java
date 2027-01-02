@@ -44,7 +44,7 @@ public class ServerBasicAuthenticationProvider implements AuthenticationProvider
     public Authentication authenticate(Authentication authentication) {
         String username = authentication.getName();
         byte[] expectedPasswordHash = Optional.ofNullable(credentials.get(username))
-                .map(credentials -> credentials.getPassword().getValue())
+                .map(credentials -> credentials.getPasswordHash().getValue())
                 .orElse(UNKNOWN_USERNAME_HASH);
 
         if (!(authentication.getCredentials() instanceof String password) || !matches(password, expectedPasswordHash)) {

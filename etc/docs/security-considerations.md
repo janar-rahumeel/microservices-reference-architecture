@@ -77,7 +77,9 @@ MRA protects internal communication through:
 - HTTP Basic Authentication as an application-level authentication mechanism for internal endpoints
 - Network-level restrictions to limit access to authorized workloads
 
-Service credentials are cryptographically generated with high entropy. Receiving services store only the SHA-256 hash of each credential rather than its original value.
+The API Gateway is the trust boundary: it validates the access token and does not forward it. Basic Authentication is a deliberate trade-off for simplicity: internal calls do not depend on the identity provider, but receiving services trust the gateway for user authorization.
+
+Service credentials are cryptographically generated with at least 128 bits of entropy, e.g. `openssl rand -base64 32`. Receiving services store only the SHA-256 hash of each credential rather than its original value.
 
 During authentication, the supplied credential is hashed and compared against the stored hash using a constant-time comparison.
 
@@ -120,6 +122,16 @@ It is important to distinguish between TLS and mutual TLS (mTLS):
 The current MRA TLS setup provides encrypted internal communication and server authentication, assuming proper certificate validation by clients.
 
 mTLS can be introduced where stronger workload identity verification is required. It does not replace application-level authorization: receiving services must still enforce the permissions applicable to each caller.
+
+### 2.6. Secrets
+
+For demonstration purposes, the secret files are committed and contain fixed demo values.
+
+In production deployments:
+
+- Secrets must never be committed, they come from a secrets manager such as Vault or the secret store of the cloud provider
+- Each environment must have its own randomly generated secrets
+- Secrets must be rotated, a service reads the new value after a restart
 
 ## 3. Zero Trust
 
