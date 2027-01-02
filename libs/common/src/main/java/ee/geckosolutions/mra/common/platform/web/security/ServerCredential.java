@@ -16,6 +16,6 @@ public interface ServerCredential {
 
     String getUsername();
 
-    Sha256Hash getPassword();
+    Sha256Hash getPasswordHash();
 
 }

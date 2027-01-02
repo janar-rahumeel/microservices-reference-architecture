@@ -78,7 +78,7 @@ class TogglzConsoleIntegrationTest extends AbstractWebIntegrationTest {
     private static final String KEYCLOAK_TOKEN_URL = "http://kc.test/realms/mra/protocol/openid-connect/token";
     private static final String KEYCLOAK_JWK_SET_URL = "http://kc.test/realms/mra/protocol/openid-connect/certs";
     private static final String KEYCLOAK_CLIENT_BASIC_AUTHORIZATION = "Basic "
-            + Base64.getEncoder().encodeToString("mra-feature:mra-feature-secret".getBytes(StandardCharsets.UTF_8));
+            + Base64.getEncoder().encodeToString("mra-feature:mra-feature-test-secret".getBytes(StandardCharsets.UTF_8));
 
     @Autowired
     private FeatureManager featureManager;
